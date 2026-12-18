@@ -29,6 +29,13 @@ def home(request):
         return redirect('users:dashboard')
     return redirect('users:login')
 
+
+def landing(request):
+    """
+    Render the public SaaS-style landing page for College Exam Portal.
+    """
+    return render(request, 'users/landing.html')
+
 def _is_smtp_configured():
     """Return True when an email backend is usable without placeholder SMTP credentials."""
     backend = getattr(settings, 'EMAIL_BACKEND', '')

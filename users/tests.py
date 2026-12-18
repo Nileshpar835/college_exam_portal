@@ -99,3 +99,10 @@ class AuthFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Invalid username/email or password.')
+
+    def test_landing_page_renders(self):
+        response = self.client.get(reverse('users:landing'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Run timed exams without the chaos.')
+        self.assertContains(response, reverse('users:register'))
+        self.assertContains(response, reverse('users:login'))

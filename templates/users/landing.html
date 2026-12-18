@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Exam Portal — Calm Online Exams &amp; Study Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --bg-surface: #f7f6f6;
+      --ink-primary: #201f20;
+      --ink-secondary: #494949;
+      --ink-muted: #606060;
+      --bg-inverse: #141314;
+      --ink-inverse: #fcfcfd;
+      --accent: #2e5bff;
+      --accent-hover: #1f47db;
+      --hairline: #e0e0df;
+      --container-max: 1200px;
+      --page-margin: 24px;
+      --radius-surface: 8px;
+      --radius-pill: 9999px;
+      --font-sans: 'Host Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+    }
+
+    img, svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: calc(var(--container-max) + (var(--page-margin) * 2));
+      margin-inline: auto;
+      padding-inline: var(--page-margin);
+    }
+
+    .band {
+      padding-top: 96px;
+      padding-bottom: 64px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: var(--radius-pill);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--ink-inverse);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      border-color: var(--hairline);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-surface);
+      border-color: #c9c9c7;
+    }
+
+    .btn-inverse-solid {
+      background: var(--ink-inverse);
+      color: var(--bg-inverse);
+      border-color: var(--ink-inverse);
+    }
+
+    .btn-inverse-solid:hover {
+      background: #e9e9ec;
+    }
+
+    .btn-inverse-outline {
+      background: transparent;
+      color: var(--ink-inverse);
+      border-color: rgba(252, 252, 253, 0.34);
+    }
+
+    .btn-inverse-outline:hover {
+      background: rgba(252, 252, 253, 0.08);
+      border-color: rgba(252, 252, 253, 0.65);
+    }
+
+    /* Header */
+    .site-header {
+      padding-block: 20px;
+      background: var(--bg-page);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-surface);
+      background: var(--bg-inverse);
+      color: var(--ink-inverse);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--ink-secondary);
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+
+    .header-signin {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      padding: 8px 4px;
+    }
+
+    .header-signin:hover {
+      color: var(--accent);
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-surface);
+      border: 1px solid var(--hairline);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg-page);
+      padding-block: 16px;
+    }
+
+    .mobile-drawer.is-open {
+      display: block;
+    }
+
+    .mobile-drawer nav {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mobile-drawer a.nav-item {
+      padding-block: 6px;
+      font-size: 16px;
+      color: var(--ink-secondary);
+    }
+
+    .mobile-drawer .drawer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      margin-top: 4px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-top: 56px;
+      padding-bottom: 64px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+      align-items: center;
+      gap: 56px;
+    }
+
+    .hero-title {
+      margin: 0 0 20px;
+      font-size: 48px;
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.028em;
+      color: var(--ink-primary);
+      max-width: 14ch;
+    }
+
+    .hero-copy {
+      margin: 0 0 28px;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 46ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .trust-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .avatar-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 2px solid var(--bg-page);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-inverse);
+      margin-left: -8px;
+    }
+
+    .avatar-dot:first-child {
+      margin-left: 0;
+    }
+
+    .trust-caption {
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .metrics-strip {
+      border-top: 1px solid var(--hairline);
+      padding-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .metric-val {
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+    }
+
+    /* Browser Frame Preview in Hero */
+    .browser-frame {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-surface);
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    .browser-chrome {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--hairline);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .window-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #cfcfce;
+    }
+
+    .browser-url {
+      flex: 1;
+      max-width: 280px;
+      margin-inline: auto;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-pill);
+      padding: 3px 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .browser-body {
+      padding: 20px;
+      background: var(--bg-page);
+    }
+
+    .app-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .app-crumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .app-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .app-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .app-pill-timer {
+      background: var(--accent);
+      color: var(--ink-inverse);
+    }
+
+    .app-pill-safe {
+      background: #edf7f1;
+      color: #165b36;
+      border: 1px solid #cce7d6;
+    }
+
+    .quiz-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-surface);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .quiz-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .quiz-q {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      margin: 0 0 12px;
+      line-height: 1.4;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .quiz-opt.is-selected {
+      border-color: var(--accent);
+      color: var(--ink-primary);
+      font-weight: 500;
+    }
+
+    .opt-radio {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1.5px solid #b5b5b4;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .quiz-opt.is-selected .opt-radio {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px var(--bg-page);
+    }
+
+    .app-mini-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mini-stat-card {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-surface);
+      padding: 12px 14px;
+      background: var(--bg-page);
+    }
+
+    .mini-stat-label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .mini-stat-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    /* Logo Cloud */
+    .logo-cloud {
+      padding-top: 40px;
+      padding-bottom: 64px;
+      text-align: center;
+    }
+
+    .logo-caption {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin: 0 0 28px;
+    }
+
+    .logo-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: center;
+      gap: 24px;
+    }
+
+    .dept-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--ink-secondary);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .dept-mark svg {
+      width: 18px;
+      height: 18px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    /* Section Headers */
+    .section-head-center {
+      text-align: center;
+      max-width: 600px;
+      margin-inline: auto;
+      margin-bottom: 64px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 1.14;
+      letter-spacing: -0.022em;
+      color: var(--ink-primary);
+    }
+
+    .section-sub {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Alternating Features */
+    .features-stack {
+      display: grid;
+      gap: 72px;
+    }
+
+    .feature-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 64px;
+    }
+
+    .feature-row.is-reversed .feature-media {
+      order: 2;
+    }
+
+    .feature-row.is-reversed .feature-text {
+      order: 1;
+    }
+
+    .framed-art {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-surface);
+      padding: 18px;
+      background: var(--bg-page);
+    }
+
+    .framed-art-inner {
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: var(--bg-surface);
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+    }
+
+    .feature-title {
+      margin: 0 0 12px;
+      font-size: 26px;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.018em;
+      color: var(--ink-primary);
+    }
+
+    .feature-desc {
+      margin: 0 0 18px;
+      font-size: 16px;
+      color: var(--ink-secondary);
+      max-width: 44ch;
+    }
+
+    .text-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .text-link:hover {
+      color: var(--accent);
+    }
+
+    /* Process */
+    .process-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 64px;
+      align-items: start;
+    }
+
+    .steps-list {
+      position: relative;
+      display: grid;
+      gap: 36px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .steps-list::before {
+      content: "";
+      position: absolute;
+      left: 17px;
+      top: 18px;
+      bottom: 24px;
+      width: 1px;
+      background: var(--hairline);
+    }
+
+    .step-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .step-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      background: var(--bg-inverse);
+      color: var(--ink-inverse);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-title {
+      margin: 4px 0 6px;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .step-desc {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-secondary);
+      max-width: 48ch;
+    }
+
+    /* Testimonials */
+    .testimonials-head {
+      margin: 0 0 36px;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .quote-glyph {
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--ink-primary);
+      margin-bottom: 16px;
+      letter-spacing: -0.05em;
+    }
+
+    .featured-quote-text {
+      margin: 0 0 24px;
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.26;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      max-width: 32ch;
+    }
+
+    .quote-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .quote-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      color: var(--ink-primary);
+      font-size: 13px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .author-role {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .subquotes-grid {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+    }
+
+    .subquote-text {
+      margin: 0 0 20px;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .plan-card {
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-surface);
+      padding: 28px;
+      background: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .plan-card.is-featured {
+      border: 1.5px solid var(--bg-inverse);
+    }
+
+    .plan-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .plan-name {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .plan-badge {
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-inverse);
+      color: var(--ink-inverse);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .plan-price {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plan-amount {
+      font-size: 36px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+    }
+
+    .plan-unit {
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .plan-desc {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      min-height: 42px;
+    }
+
+    .plan-cta {
+      width: 100%;
+      margin-bottom: 24px;
+    }
+
+    .plan-features {
+      border-top: 1px solid var(--hairline);
+      padding-top: 20px;
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .check-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--ink-primary);
+    }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 64px;
+      align-items: start;
+    }
+
+    .faq-list {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .faq-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--ink-secondary);
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .faq-panel {
+      padding-bottom: 20px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      max-width: 58ch;
+    }
+
+    .faq-panel[hidden] {
+      display: none;
+    }
+
+    /* Closing Banner */
+    .closing-band {
+      background: var(--bg-inverse);
+      color: var(--ink-inverse);
+      padding-block: 56px;
+    }
+
+    .closing-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .closing-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink-inverse);
+    }
+
+    .closing-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: var(--bg-page);
+      padding-top: 64px;
+      padding-bottom: 40px;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+      gap: 40px;
+      padding-bottom: 48px;
+    }
+
+    .footer-note {
+      margin: 14px 0 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+      max-width: 30ch;
+    }
+
+    .footer-col-title {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .footer-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .footer-links a {
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid var(--hairline);
+      padding-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .social-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .social-links a:hover {
+      color: var(--ink-primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid,
+      .feature-row,
+      .process-grid,
+      .faq-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .feature-row.is-reversed .feature-media,
+      .feature-row.is-reversed .feature-text {
+        order: initial;
+      }
+
+      .logo-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .footer-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .band {
+        padding-top: 64px;
+        padding-bottom: 48px;
+      }
+
+      .nav-links,
+      .header-actions {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+      }
+
+      .hero {
+        padding-top: 32px;
+        padding-bottom: 48px;
+      }
+
+      .hero-title {
+        font-size: 36px;
+      }
+
+      .section-title {
+        font-size: 28px;
+      }
+
+      .featured-quote-text {
+        font-size: 22px;
+      }
+
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .logo-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .subquotes-grid,
+      .app-mini-row,
+      .footer-top {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <a href="{% url 'users:landing' %}" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </span>
+          <span>College Exam Portal</span>
+        </a>
+
+        <nav aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#plans">Plans</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          {% if user.is_authenticated %}
+            <a href="{% url 'users:profile' %}" class="header-signin">Profile</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-primary">Dashboard</a>
+          {% else %}
+            <a href="{% url 'users:login' %}" class="header-signin">Sign in</a>
+            <a href="{% url 'users:register' %}" class="btn btn-primary">Create account</a>
+          {% endif %}
+        </div>
+
+        <button type="button" class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mobile-nav">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-nav" class="mobile-drawer">
+      <div class="container">
+        <nav aria-label="Mobile navigation">
+          <a href="#features" class="nav-item">Features</a>
+          <a href="#workflow" class="nav-item">Workflow</a>
+          <a href="#plans" class="nav-item">Plans</a>
+          <a href="#faq" class="nav-item">FAQ</a>
+          <div class="drawer-actions">
+            {% if user.is_authenticated %}
+              <a href="{% url 'users:profile' %}" class="btn btn-secondary">Profile</a>
+              <a href="{% url 'users:dashboard' %}" class="btn btn-primary">Dashboard</a>
+            {% else %}
+              <a href="{% url 'users:login' %}" class="btn btn-secondary">Sign in</a>
+              <a href="{% url 'users:register' %}" class="btn btn-primary">Create account</a>
+            {% endif %}
+          </div>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <h1 class="hero-title">Run timed exams without the chaos.</h1>
+            <p class="hero-copy">
+              College Exam Portal keeps quizzes, tab-switch monitoring, instant results, and study materials in one calm workspace for HODs, faculty, and students.
+            </p>
+            <div class="hero-actions">
+              {% if user.is_authenticated %}
+                <a href="{% url 'users:dashboard' %}" class="btn btn-primary">Go to dashboard</a>
+              {% else %}
+                <a href="{% url 'users:register' %}" class="btn btn-primary">Create account</a>
+              {% endif %}
+              <a href="#features" class="btn btn-secondary">Explore features</a>
+            </div>
+            <div class="trust-row">
+              <div class="avatar-stack" aria-hidden="true">
+                <span class="avatar-dot" style="background:#201f20;">HD</span>
+                <span class="avatar-dot" style="background:#2e5bff;">FC</span>
+                <span class="avatar-dot" style="background:#494949;">ST</span>
+              </div>
+              <span class="trust-caption">Built for HODs, faculty, and students</span>
+            </div>
+            <div class="metrics-strip">
+              <div>
+                <div class="metric-val">3 Roles</div>
+                <div class="metric-label">HOD, faculty &amp; student</div>
+              </div>
+              <div>
+                <div class="metric-val">100%</div>
+                <div class="metric-label">Auto-graded MCQs</div>
+              </div>
+              <div>
+                <div class="metric-val">Live</div>
+                <div class="metric-label">Tab-switch alerts</div>
+              </div>
+              <div>
+                <div class="metric-val">24/7</div>
+                <div class="metric-label">Study materials</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="browser-frame" aria-label="College Exam Portal quiz interface preview">
+            <div class="browser-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="browser-url">examination-bmiit.onrender.com/exams/attempt/</div>
+              <div style="width:36px;"></div>
+            </div>
+            <div class="browser-body">
+              <div class="app-topbar">
+                <div class="app-crumb">
+                  <strong>Data Structures — Mid-Term</strong>
+                </div>
+                <div class="app-pills">
+                  <span class="app-pill app-pill-safe">0 tab switches</span>
+                  <span class="app-pill app-pill-timer">28:40 left</span>
+                </div>
+              </div>
+
+              <div class="quiz-panel">
+                <div class="quiz-header">
+                  <span class="quiz-meta">Question 4 of 20</span>
+                  <span class="quiz-meta">2 Marks</span>
+                </div>
+                <p class="quiz-q">Which traversal of a binary search tree visits keys in sorted ascending order?</p>
+                <div class="quiz-options">
+                  <div class="quiz-opt"><span class="opt-radio"></span> Pre-order traversal</div>
+                  <div class="quiz-opt is-selected"><span class="opt-radio"></span> In-order traversal</div>
+                  <div class="quiz-opt"><span class="opt-radio"></span> Post-order traversal</div>
+                  <div class="quiz-opt"><span class="opt-radio"></span> Level-order traversal</div>
+                </div>
+              </div>
+
+              <div class="app-mini-row">
+                <div class="mini-stat-card">
+                  <div class="mini-stat-label">Last Completed</div>
+                  <div class="mini-stat-value">Operating Systems · 88% Passed</div>
+                </div>
+                <div class="mini-stat-card">
+                  <div class="mini-stat-label">Study Materials</div>
+                  <div class="mini-stat-value">4 Unit PDFs &amp; Links Ready</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logo Cloud -->
+    <section class="logo-cloud">
+      <div class="container">
+        <p class="logo-caption">Structured for every academic department</p>
+        <div class="logo-row">
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+            <span>Computer Science</span>
+          </div>
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+            <span>Info Tech</span>
+          </div>
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 3 21 12 12 21 3 12"/></svg>
+            <span>Data Science</span>
+          </div>
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            <span>AI &amp; ML</span>
+          </div>
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+            <span>Software Eng</span>
+          </div>
+          <div class="dept-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="8"/></svg>
+            <span>Cyber Security</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="band">
+      <div class="container">
+        <div class="section-head-center">
+          <h2 class="section-title">One workspace for the whole department</h2>
+          <p class="section-sub">
+            Replace scattered forms, manual grading sheets, and ad-hoc file links with a unified exam portal tailored to your academic roles.
+          </p>
+        </div>
+
+        <div class="features-stack">
+          <div class="feature-row">
+            <div class="framed-art feature-media">
+              <div class="framed-art-inner">
+                <svg viewBox="0 0 400 300" width="100%" height="100%" aria-hidden="true">
+                  <rect width="400" height="300" fill="#f7f6f6"/>
+                  <polygon points="0,240 400,190 400,300 0,300" fill="#ececeb"/>
+                  <rect x="64" y="44" width="272" height="186" rx="10" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="86" y="68" width="120" height="14" rx="4" fill="#201f20"/>
+                  <rect x="242" y="64" width="72" height="24" rx="12" fill="#2e5bff"/>
+                  <rect x="86" y="102" width="228" height="28" rx="6" fill="#f7f6f6" stroke="#e0e0df"/>
+                  <rect x="86" y="140" width="228" height="28" rx="6" fill="#eef2ff" stroke="#2e5bff"/>
+                  <rect x="86" y="178" width="228" height="28" rx="6" fill="#f7f6f6" stroke="#e0e0df"/>
+                  <circle cx="102" cy="154" r="6" fill="#2e5bff"/>
+                </svg>
+              </div>
+            </div>
+            <div class="feature-text">
+              <h3 class="feature-title">Timed exams with integrity tracking</h3>
+              <p class="feature-desc">
+                Set per-quiz durations, passing scores, and weighted MCQ marks. Automatic countdowns submit on expiry while recording tab-switch violations in real time.
+              </p>
+              <a href="{% url 'users:register' %}" class="text-link">Start a department quiz &rarr;</a>
+            </div>
+          </div>
+
+          <div class="feature-row is-reversed">
+            <div class="framed-art feature-media">
+              <div class="framed-art-inner">
+                <svg viewBox="0 0 400 300" width="100%" height="100%" aria-hidden="true">
+                  <rect width="400" height="300" fill="#f7f6f6"/>
+                  <rect x="52" y="54" width="140" height="192" rx="8" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="208" y="54" width="140" height="90" rx="8" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="208" y="156" width="140" height="90" rx="8" fill="#141314"/>
+                  <rect x="74" y="182" width="20" height="42" rx="3" fill="#e0e0df"/>
+                  <rect x="104" y="148" width="20" height="76" rx="3" fill="#2e5bff"/>
+                  <rect x="134" y="122" width="20" height="102" rx="3" fill="#201f20"/>
+                  <circle cx="122" cy="94" r="18" fill="#eef2ff" stroke="#2e5bff" stroke-width="4"/>
+                  <rect x="228" y="76" width="84" height="10" rx="4" fill="#201f20"/>
+                  <rect x="228" y="96" width="60" height="8" rx="4" fill="#a8a8a7"/>
+                  <rect x="228" y="114" width="44" height="12" rx="6" fill="#2e5bff"/>
+                  <rect x="228" y="178" width="80" height="10" rx="4" fill="#fcfcfd"/>
+                  <rect x="228" y="200" width="54" height="8" rx="4" fill="#606060"/>
+                </svg>
+              </div>
+            </div>
+            <div class="feature-text">
+              <h3 class="feature-title">Instant scoring &amp; role dashboards</h3>
+              <p class="feature-desc">
+                One attempt per student prevents duplicate submissions, auto-calculates pass/fail outcomes, and surfaces live result tables to faculty and HODs.
+              </p>
+              <a href="{% url 'users:login' %}" class="text-link">View role dashboards &rarr;</a>
+            </div>
+          </div>
+
+          <div class="feature-row">
+            <div class="framed-art feature-media">
+              <div class="framed-art-inner">
+                <svg viewBox="0 0 400 300" width="100%" height="100%" aria-hidden="true">
+                  <rect width="400" height="300" fill="#f7f6f6"/>
+                  <rect x="64" y="48" width="272" height="60" rx="8" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="64" y="120" width="272" height="60" rx="8" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="64" y="192" width="272" height="60" rx="8" fill="#ffffff" stroke="#e0e0df" stroke-width="2"/>
+                  <rect x="82" y="66" width="24" height="24" rx="6" fill="#2e5bff"/>
+                  <rect x="120" y="68" width="130" height="10" rx="4" fill="#201f20"/>
+                  <rect x="120" y="84" width="86" height="7" rx="3" fill="#8b8b8a"/>
+                  <rect x="82" y="138" width="24" height="24" rx="6" fill="#141314"/>
+                  <rect x="120" y="140" width="144" height="10" rx="4" fill="#201f20"/>
+                  <rect x="120" y="156" width="94" height="7" rx="3" fill="#8b8b8a"/>
+                  <rect x="82" y="210" width="24" height="24" rx="6" fill="#e0e0df"/>
+                  <rect x="120" y="212" width="118" height="10" rx="4" fill="#201f20"/>
+                  <rect x="120" y="228" width="76" height="7" rx="3" fill="#8b8b8a"/>
+                </svg>
+              </div>
+            </div>
+            <div class="feature-text">
+              <h3 class="feature-title">Study materials &amp; announcements</h3>
+              <p class="feature-desc">
+                Faculty upload subject-tagged PDFs or external reference links alongside department announcements so students prepare in the same portal they test in.
+              </p>
+              <a href="{% url 'users:register' %}" class="text-link">Browse study library &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Process -->
+    <section id="workflow" class="band">
+      <div class="container">
+        <div class="process-grid">
+          <div>
+            <h2 class="section-title">Up and running in three steps</h2>
+            <p class="section-sub">
+              Set up accounts, publish your first assessment, and review graded results without spreadsheets or external tools.
+            </p>
+          </div>
+
+          <ol class="steps-list">
+            <li class="step-item">
+              <div class="step-badge">1</div>
+              <div>
+                <h3 class="step-title">Create department accounts</h3>
+                <p class="step-desc">Students register with their email and department, while HODs provision and manage faculty accounts from one user directory.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">2</div>
+              <div>
+                <h3 class="step-title">Publish quizzes &amp; materials</h3>
+                <p class="step-desc">Faculty create timed multiple-choice exams with custom passing scores and share unit PDFs or reference links.</p>
+              </div>
+            </li>
+            <li class="step-item">
+              <div class="step-badge">3</div>
+              <div>
+                <h3 class="step-title">Monitor &amp; review results</h3>
+                <p class="step-desc">Submissions auto-grade instantly, logging completion reason and any tab-switch violations for transparent review.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="band">
+      <div class="container">
+        <h2 class="testimonials-head">Departments switch and stay</h2>
+
+        <div>
+          <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
+          <blockquote class="featured-quote-text">
+            We moved our mid-term quizzes and unit PDFs into one portal and cut manual grading down to zero.
+          </blockquote>
+          <div class="quote-author">
+            <div class="quote-avatar" aria-hidden="true">MD</div>
+            <div>
+              <div class="author-name">Dr. Meera Deshmukh</div>
+              <div class="author-role">Head of Department, Computer Science</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subquotes-grid">
+          <div>
+            <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
+            <p class="subquote-text">
+              Creating a 30-minute MCQ test with weighted marks takes minutes, and seeing student pass rates immediately after submission saves hours every week.
+            </p>
+            <div class="quote-author">
+              <div class="quote-avatar" aria-hidden="true">AN</div>
+              <div>
+                <div class="author-name">Prof. Arjun Nair</div>
+                <div class="author-role">Faculty Coordinator, Information Tech</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
+            <p class="subquote-text">
+              Having lecture notes, announcements, upcoming quizzes, and past scores in one clean dashboard makes exam week much easier to track.
+            </p>
+            <div class="quote-author">
+              <div class="quote-avatar" aria-hidden="true">RP</div>
+              <div>
+                <div class="author-name">Riya Patel</div>
+                <div class="author-role">Final-Year Student, B.Sc. IT</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing / Plans -->
+    <section id="plans" class="band">
+      <div class="container">
+        <div class="section-head-center">
+          <h2 class="section-title">Plans that grow with your campus</h2>
+          <p class="section-sub">
+            Start free for a single course or roll out dedicated role dashboards across every department.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="plan-card">
+            <div class="plan-top">
+              <h3 class="plan-name">Course Starter</h3>
+            </div>
+            <div class="plan-price">
+              <span class="plan-amount">$0</span>
+              <span class="plan-unit">/department</span>
+            </div>
+            <p class="plan-desc">Everything needed for a class or pilot batch to run online MCQ tests.</p>
+            <a href="{% url 'users:register' %}" class="btn btn-secondary plan-cta">Get started free</a>
+            <ul class="plan-features">
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Unlimited timed MCQ quizzes</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Instant auto-grading &amp; results</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Student &amp; faculty dashboards</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Study material links &amp; PDFs</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Single-attempt enforcement</span></li>
+            </ul>
+          </div>
+
+          <div class="plan-card is-featured">
+            <div class="plan-top">
+              <h3 class="plan-name">Department</h3>
+              <span class="plan-badge">Recommended</span>
+            </div>
+            <div class="plan-price">
+              <span class="plan-amount">$19</span>
+              <span class="plan-unit">/month</span>
+            </div>
+            <p class="plan-desc">Full HOD oversight, integrity monitoring, and campus-wide announcements.</p>
+            <a href="{% url 'users:register' %}" class="btn btn-primary plan-cta">Create account</a>
+            <ul class="plan-features">
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Everything in Course Starter</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>HOD faculty &amp; student directory</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Tab-switch security violation logs</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Cloud PDF storage per subject</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Department-wide announcements</span></li>
+            </ul>
+          </div>
+
+          <div class="plan-card">
+            <div class="plan-top">
+              <h3 class="plan-name">University</h3>
+            </div>
+            <div class="plan-price">
+              <span class="plan-amount">$49</span>
+              <span class="plan-unit">/month</span>
+            </div>
+            <p class="plan-desc">Multi-department administration with dedicated PostgreSQL hosting and support.</p>
+            <a href="{% url 'users:login' %}" class="btn btn-secondary plan-cta">Sign in to portal</a>
+            <ul class="plan-features">
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Everything in Department</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Multiple HOD &amp; faculty cohorts</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Custom domain &amp; SSL setup</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Automated backups &amp; migration support</span></li>
+              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Priority onboarding assistance</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="band">
+      <div class="container">
+        <div class="faq-grid">
+          <div>
+            <h2 class="section-title">Questions from admins</h2>
+            <p class="section-sub" style="margin-bottom: 18px;">
+              Clear answers about student accounts, exam security, and grading before you roll out.
+            </p>
+            <a href="{% url 'users:register' %}" class="text-link">Create your account &rarr;</a>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1">
+                <span>How do students and faculty get started?</span>
+                <span class="faq-icon" aria-hidden="true">&minus;</span>
+              </button>
+              <div id="faq-1" class="faq-panel">
+                Students and staff can register directly from the sign-up page with their username, email, role, and department, or an HOD can create faculty accounts from the HOD dashboard.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2">
+                <span>Can students retake a quiz after submitting?</span>
+                <span class="faq-icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-2" class="faq-panel" hidden>
+                No. Each student is limited to one attempt per quiz at both the view and database levels, and revisiting the quiz redirects straight to their recorded result.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3">
+                <span>How does tab-switch monitoring work during an exam?</span>
+                <span class="faq-icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-3" class="faq-panel" hidden>
+                The exam timer monitors browser visibility changes, logs security violation details on the attempt, and records whether submission was manual, timed out, or triggered by tab-switch violations.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4">
+                <span>Can faculty sign in with either username or email?</span>
+                <span class="faq-icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-4" class="faq-panel" hidden>
+                Yes. The authentication backend accepts either a username or an email address (case-insensitive) and routes users directly to their Student, Faculty, or HOD dashboard.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5">
+                <span>What formats are supported for study materials?</span>
+                <span class="faq-icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-5" class="faq-panel" hidden>
+                Faculty can upload study documents (such as PDFs) stored in cloud storage or attach external resource URLs, tagged by subject and title.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-6">
+                <span>Can an HOD deactivate or update user accounts?</span>
+                <span class="faq-icon" aria-hidden="true">+</span>
+              </button>
+              <div id="faq-6" class="faq-panel" hidden>
+                Yes. From the user directory, an HOD can edit student or faculty profiles, switch roles between Student and Faculty, activate or deactivate accounts, or remove entries.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing -->
+    <section class="closing-band">
+      <div class="container">
+        <div class="closing-inner">
+          <h2 class="closing-title">Give your department a calmer exam week.</h2>
+          <div class="closing-actions">
+            <a href="{% url 'users:register' %}" class="btn btn-inverse-solid">Create account</a>
+            <a href="{% url 'users:login' %}" class="btn btn-inverse-outline">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <a href="{% url 'users:landing' %}" class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+            </span>
+            <span>College Exam Portal</span>
+          </a>
+          <p class="footer-note">
+            Role-based online assessments, instant grading, and study material sharing for college departments.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Portal</h3>
+          <ul class="footer-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+            <li><a href="#plans">Plans</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Accounts</h3>
+          <ul class="footer-links">
+            <li><a href="{% url 'users:login' %}">Sign in</a></li>
+            <li><a href="{% url 'users:register' %}">Create account</a></li>
+            <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
+            <li><a href="{% url 'users:profile' %}">Profile</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-col-title">Workspace</h3>
+          <ul class="footer-links">
+            <li><a href="{% url 'exams:quiz_list' %}">Quizzes</a></li>
+            <li><a href="{% url 'materials:material_list' %}">Study materials</a></li>
+            <li><a href="{% url 'materials:news_list' %}">Announcements</a></li>
+            <li><a href="/admin/">Admin console</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 College Exam Portal. All rights reserved.</span>
+        <div class="social-links">
+          <a href="https://github.com/Nileshpar835/college_exam_portal" target="_blank" rel="noopener">GitHub</a>
+          <a href="{% url 'users:login' %}">Portal Login</a>
+          <a href="{% url 'users:register' %}">Register</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const toggle = document.querySelector('.menu-toggle');
+      const drawer = document.getElementById('mobile-nav');
+      if (toggle && drawer) {
+        toggle.addEventListener('click', function () {
+          const expanded = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', String(!expanded));
+          drawer.classList.toggle('is-open', !expanded);
+        });
+        drawer.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            toggle.setAttribute('aria-expanded', 'false');
+            drawer.classList.remove('is-open');
+          });
+        });
+      }
+
+      document.querySelectorAll('.faq-trigger').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const panelId = btn.getAttribute('aria-controls');
+          const panel = document.getElementById(panelId);
+          const icon = btn.querySelector('.faq-icon');
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          btn.setAttribute('aria-expanded', String(!expanded));
+          if (panel) panel.hidden = expanded;
+          if (icon) icon.textContent = expanded ? '+' : '−';
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -839,12 +839,24 @@
 
     .social-links {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 20px;
+      gap: 12px 20px;
     }
 
     .social-links a:hover {
       color: var(--ink-primary);
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    header, main, section, footer {
+      max-width: 100%;
+      overflow-x: hidden;
     }
 
     /* Responsive across all devices */
@@ -944,6 +956,8 @@
       .hero-actions .btn,
       .closing-actions .btn {
         width: 100%;
+        white-space: normal;
+        text-align: center;
       }
 
       .browser-body {
@@ -1178,7 +1192,11 @@
               <p class="feature-desc">
                 Set per-quiz durations, passing scores, and weighted MCQ marks. Automatic countdowns submit on expiry while recording tab-switch violations in real time.
               </p>
-              <a href="{% url 'users:register' %}" class="text-link">Start a department quiz &rarr;</a>
+              {% if user.is_authenticated %}
+                <a href="{% url 'exams:quiz_list' %}" class="text-link">Open quizzes &rarr;</a>
+              {% else %}
+                <a href="{% url 'users:register' %}" class="text-link">Start a department quiz &rarr;</a>
+              {% endif %}
             </div>
           </div>
 
@@ -1207,7 +1225,11 @@
               <p class="feature-desc">
                 One attempt per student prevents duplicate submissions, auto-calculates pass/fail outcomes, and surfaces live result tables to faculty and HODs.
               </p>
-              <a href="{% url 'users:login' %}" class="text-link">View role dashboards &rarr;</a>
+              {% if user.is_authenticated %}
+                <a href="{% url 'users:dashboard' %}" class="text-link">Open your dashboard &rarr;</a>
+              {% else %}
+                <a href="{% url 'users:login' %}" class="text-link">View role dashboards &rarr;</a>
+              {% endif %}
             </div>
           </div>
 
@@ -1236,7 +1258,11 @@
               <p class="feature-desc">
                 Faculty upload subject-tagged PDFs or external reference links alongside department announcements so students prepare in the same portal they test in.
               </p>
-              <a href="{% url 'users:register' %}" class="text-link">Browse study library &rarr;</a>
+              {% if user.is_authenticated %}
+                <a href="{% url 'materials:material_list' %}" class="text-link">Browse study library &rarr;</a>
+              {% else %}
+                <a href="{% url 'users:register' %}" class="text-link">Browse study library &rarr;</a>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -1287,8 +1313,13 @@
         <div class="closing-inner">
           <h2 class="closing-title">Give your department a calmer exam week.</h2>
           <div class="closing-actions">
-            <a href="{% url 'users:register' %}" class="btn btn-inverse-solid">Create account</a>
-            <a href="{% url 'users:login' %}" class="btn btn-inverse-outline">Sign in</a>
+            {% if user.is_authenticated %}
+              <a href="{% url 'users:dashboard' %}" class="btn btn-inverse-solid">Go to dashboard</a>
+              <a href="{% url 'users:profile' %}" class="btn btn-inverse-outline">My profile</a>
+            {% else %}
+              <a href="{% url 'users:register' %}" class="btn btn-inverse-solid">Create account</a>
+              <a href="{% url 'users:login' %}" class="btn btn-inverse-outline">Sign in</a>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -1327,10 +1358,17 @@
         <div>
           <h3 class="footer-col-title">Accounts</h3>
           <ul class="footer-links">
-            <li><a href="{% url 'users:login' %}">Sign in</a></li>
-            <li><a href="{% url 'users:register' %}">Create account</a></li>
-            <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
-            <li><a href="{% url 'users:profile' %}">Profile</a></li>
+            {% if user.is_authenticated %}
+              <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
+              <li><a href="{% url 'users:profile' %}">Profile</a></li>
+              <li><a href="{% url 'users:change_password' %}">Change password</a></li>
+              <li><a href="{% url 'users:logout' %}">Sign out</a></li>
+            {% else %}
+              <li><a href="{% url 'users:login' %}">Sign in</a></li>
+              <li><a href="{% url 'users:register' %}">Create account</a></li>
+              <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
+              <li><a href="{% url 'users:profile' %}">Profile</a></li>
+            {% endif %}
           </ul>
         </div>
 
@@ -1349,8 +1387,13 @@
         <span>&copy; 2026 College Exam Portal. All rights reserved.</span>
         <div class="social-links">
           <a href="https://github.com/Nileshpar835/college_exam_portal" target="_blank" rel="noopener">GitHub</a>
-          <a href="{% url 'users:login' %}">Portal Login</a>
-          <a href="{% url 'users:register' %}">Register</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'users:dashboard' %}">Dashboard</a>
+            <a href="{% url 'users:logout' %}">Sign out</a>
+          {% else %}
+            <a href="{% url 'users:login' %}">Portal Login</a>
+            <a href="{% url 'users:register' %}">Register</a>
+          {% endif %}
         </div>
       </div>
     </div>

@@ -255,7 +255,7 @@ def dashboard(request):
     elif role == 'FACULTY':
         from materials.models import StudyMaterial
         context.update({
-            'created_quizzes': request.user.created_quizzes.order_by('-created_at')[:10],
+            'created_quizzes': request.user.created_quizzes.annotate(question_count=Count('question')).order_by('-created_at')[:10],
             'student_results': Result.objects.filter(quiz__creator=request.user).select_related('user', 'quiz').order_by('-completed_at')[:20],
             'materials': StudyMaterial.objects.filter(uploaded_by=request.user).order_by('-created_at')[:10],
             'announcements': News.objects.order_by('-created_at')[:10],

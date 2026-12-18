@@ -1,167 +1,178 @@
 {% extends 'base.html' %}
 
+{% block title %}Student Dashboard — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container-fluid">
-    <div class="row">
-        <!-- Sidebar -->
-        <div class="col-md-3 col-lg-2 d-md-block bg-light sidebar">
-            <div class="position-sticky pt-3">
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'users:profile' %}">
-                            <i class="fas fa-user"></i> My Profile
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#upcoming">Upcoming Quizzes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#materials">Study Materials</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#results">My Results</a>
-                    </li>
-                </ul>
-            </div>
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Student</span>
+            <h1 class="cep-dash-title">Welcome, {{ user.username }}</h1>
+            <p class="cep-dash-sub">
+                {% if user.department %}{{ user.department }} Department &middot; {% endif %}Track upcoming quizzes, study materials, and results.
+            </p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'exams:quiz_list' %}" class="btn btn-primary">Browse Quizzes</a>
+            <a href="{% url 'users:profile' %}" class="btn btn-secondary">My Profile</a>
+        </div>
+    </header>
+
+    <nav class="cep-jump-nav" aria-label="Dashboard sections">
+        <a href="#upcoming" class="cep-jump-link">Available Quizzes</a>
+        <a href="#materials" class="cep-jump-link">Study Materials</a>
+        <a href="#results" class="cep-jump-link">My Results</a>
+        <a href="#announcements" class="cep-jump-link">Announcements</a>
+    </nav>
+
+    <section class="cep-kpi-grid" aria-label="Summary metrics">
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Available Quizzes</div>
+            <div class="cep-kpi-val">{{ upcoming_quizzes|length }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Completed Quizzes</div>
+            <div class="cep-kpi-val">{{ user_results|length }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Study Materials</div>
+            <div class="cep-kpi-val">{{ materials|length }}</div>
+        </div>
+    </section>
+
+    <section id="upcoming">
+        <div class="cep-section-head">
+            <h2 class="cep-section-title">Available Quizzes</h2>
+            <a href="{% url 'exams:quiz_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
         </div>
 
-        <!-- Main content -->
-        <div class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
-            <div class="pt-3 pb-2 mb-3 border-bottom d-flex justify-content-between align-items-center">
-                <h1>Welcome, {{ user.username }}</h1>
-                <a href="{% url 'users:profile' %}" class="btn btn-outline-primary">
-                    <i class="fas fa-user"></i> View Profile
-                </a>
-            </div>
-
-            <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h4>Latest Announcements </h4>
-                </div>
-                <div class="card-body">
-                    <ul class="list-group">
-                        {% for ann in announcements %}
-                         <li class="list-group-item">
-                        <strong>{{ ann.title }}</strong> : {{ ann.content }} 
-                        <span class="text-muted">– <time datetime="{{ ann.created_at|date:'Y-m-d' }}">{{ ann.created_at|date:"SHORT_DATE_FORMAT" }}</time></span>
-                    </li>
-                        {% empty %}
-                        <li class="list-group-item text-muted">No announcements</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-            <section id="upcoming" class="mb-4">
-                
-                <h3>Available Quizzes</h3>
-                <div class="row">
-                    {% for quiz in upcoming_quizzes %}
-                    <div class="col-md-4 mb-3">
-                        <div class="card">
-                            <div class="card-body">
-                                <h5 class="card-title">{{ quiz.title }}</h5>
-                                <p>Duration: {{ quiz.duration }} minutes</p>
-                                <p>Questions: {{ quiz.question_count|default:quiz.question_set.count }}</p>
-                                <p>Passing Score: {{ quiz.passing_score }}%</p>
-                                
-                                {% with user_result=quiz.user_results %}
-                                    {% if user_result %}
-                                        <div class="alert alert-info mb-2">
-                                            <small>
-                                                <i class="fas fa-check-circle"></i> 
-                                                Already completed on {{ user_result.completed_at|date:"M d, Y" }}
-                                                <br>Score: {{ user_result.score }}%
-                                                {% if user_result.passed %}
-                                                    <span class="badge bg-success">Passed</span>
-                                                {% else %}
-                                                    <span class="badge bg-danger">Failed</span>
-                                                {% endif %}
-                                            </small>
-                                        </div>
-                                        <button class="btn btn-secondary w-100" disabled>
-                                            <i class="fas fa-lock"></i> Quiz Completed
-                                        </button>
-                                        <a href="{% url 'exams:quiz_result' user_result.id %}" class="btn btn-outline-primary w-100 mt-2">
-                                            <i class="fas fa-eye"></i> View Result
-                                        </a>
-                                    {% else %}
-                                        <a href="{% url 'exams:quiz_attempt' quiz.id %}" class="btn btn-primary w-100">
-                                            <i class="fas fa-play"></i> Take Quiz
-                                        </a>
-                                    {% endif %}
-                                {% endwith %}
-                            </div>
-                        </div>
+        {% if upcoming_quizzes %}
+        <div class="cep-grid-3">
+            {% for quiz in upcoming_quizzes %}
+            <article class="cep-card">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <h3 class="h6 mb-0 fw-semibold">{{ quiz.title }}</h3>
+                        {% if quiz.user_results %}
+                            {% if quiz.user_results.passed %}
+                                <span class="cep-pill cep-pill-success">Passed · {{ quiz.user_results.score }}%</span>
+                            {% else %}
+                                <span class="cep-pill cep-pill-danger">Failed · {{ quiz.user_results.score }}%</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="cep-pill cep-pill-neutral">Ready</span>
+                        {% endif %}
                     </div>
-                    {% empty %}
-                    <div class="col-12">
-                        <div class="alert alert-info text-center">
-                            <h5>No quizzes available</h5>
-                            <p>Check back later for new quizzes from your instructors.</p>
-                        </div>
+                    <div class="cep-meta-row">
+                        <span>{{ quiz.duration }} min</span>
+                        <span>{{ quiz.question_count|default:quiz.question_set.count }} questions</span>
+                        <span>Pass: {{ quiz.passing_score }}%</span>
                     </div>
-                    {% endfor %}
                 </div>
-            </section>
 
-            <section id="materials" class="mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3>Study Materials</h3>
-                    <a href="{% url 'materials:material_list' %}" class="btn btn-primary">View All Materials</a>
+                <div>
+                    {% if quiz.user_results %}
+                        <a href="{% url 'exams:quiz_result' quiz.user_results.id %}" class="btn btn-outline-primary w-100">View Result</a>
+                    {% else %}
+                        <a href="{% url 'exams:quiz_attempt' quiz.id %}" class="btn btn-primary w-100">Take Quiz</a>
+                    {% endif %}
                 </div>
-                <div class="list-group">
-                    {% for material in materials %}
-                    <a href="{{ material.file_url }}" class="list-group-item list-group-item-action" target="_blank">
-                        <h5 class="mb-1">{{ material.title }}</h5>
-                        <p class="mb-1">{{ material.description }}</p>
-                        <small>Uploaded: {{ material.created_at|date }}</small>
-                    </a>
-                    {% endfor %}
-                </div>
-            </section>
-
-            <section id="results" class="mb-4">
-                <h3>My Quiz Results</h3>
-                <div class="table-responsive">
-                    <table class="table table-striped">
-                        <thead>
-                            <tr>
-                                <th>Quiz</th>
-                                <th>Score</th>
-                                <th>Status</th>
-                                <th>Date</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for result in user_results %}
-                            <tr>
-                                <td>{{ result.quiz.title }}</td>
-                                <td>{{ result.score }}%</td>
-                                <td>
-                                    {% if result.passed %}
-                                        <span class="badge bg-success">Passed</span>
-                                    {% else %}
-                                        <span class="badge bg-danger">Failed</span>
-                                    {% endif %}
-                                </td>
-                                <td>{{ result.completed_at|date }}</td>
-                                <td>
-                                    <a href="{% url 'exams:quiz_result' result.id %}" class="btn btn-sm btn-outline-primary">View Details</a>
-                                </td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="5" class="text-center text-muted">No quiz results yet</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+            </article>
+            {% endfor %}
         </div>
+        {% else %}
+        <div class="cep-empty">
+            No quizzes available yet. Check back later for new quizzes from your instructors.
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="cep-grid-2">
+        <section id="announcements" class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Latest Announcements</h3>
+                <a href="{% url 'materials:news_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <ul class="cep-list">
+                {% for ann in announcements %}
+                <li class="cep-list-item">
+                    <div>
+                        <div class="fw-medium">{{ ann.title }}</div>
+                        <div class="small text-muted">{{ ann.content }}</div>
+                    </div>
+                    <time class="small text-muted" datetime="{{ ann.created_at|date:'Y-m-d' }}">{{ ann.created_at|date:"M d, Y" }}</time>
+                </li>
+                {% empty %}
+                <li class="cep-list-item text-muted">No announcements right now.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section id="materials" class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Study Materials</h3>
+                <a href="{% url 'materials:material_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <ul class="cep-list">
+                {% for material in materials %}
+                <li class="cep-list-item">
+                    <div>
+                        <div class="fw-medium">{{ material.title }}</div>
+                        <div class="small text-muted">{{ material.subject }} &middot; {{ material.created_at|date:"M d, Y" }}</div>
+                    </div>
+                    {% if material.file_url %}
+                        <a href="{{ material.file_url }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Open</a>
+                    {% elif material.external_link %}
+                        <a href="{{ material.external_link }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Open</a>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="cep-list-item text-muted">No study materials uploaded yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
     </div>
+
+    <section id="results" class="cep-card-flush">
+        <div class="cep-card-head">
+            <h3>My Quiz Results</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Quiz</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in user_results %}
+                    <tr>
+                        <td class="fw-medium">{{ result.quiz.title }}</td>
+                        <td>{{ result.score }}%</td>
+                        <td>
+                            {% if result.passed %}
+                                <span class="cep-pill cep-pill-success">Passed</span>
+                            {% else %}
+                                <span class="cep-pill cep-pill-danger">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">{{ result.completed_at|date:"M d, Y" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'exams:quiz_result' result.id %}" class="btn btn-outline-primary btn-sm">Details</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No quiz results yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 {% endblock %}

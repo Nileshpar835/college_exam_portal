@@ -110,6 +110,39 @@ class AuthFlowTests(TestCase):
         self.assertNotContains(response, 'Plans that grow with your campus')
         self.assertNotContains(response, 'Questions from admins')
 
+    def test_landing_page_hides_login_register_when_authenticated(self):
+        user = User.objects.create_user(
+            username='dash_student',
+            email='dash_student@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+            is_active=True,
+        )
+        self.client.force_login(user)
+
+        landing_resp = self.client.get(reverse('users:landing'))
+        self.assertEqual(landing_resp.status_code, 200)
+        self.assertContains(landing_resp, 'Go to dashboard')
+        self.assertContains(landing_resp, 'Sign out')
+        self.assertNotContains(landing_resp, 'Create account')
+        self.assertNotContains(landing_resp, 'Portal Login')
+        self.assertNotContains(landing_resp, '>Sign in<')
+
+    def test_role_dashboards_render(self):
+        for role in ('STUDENT', 'FACULTY', 'HOD'):
+            user = User.objects.create_user(
+                username=f'user_{role.lower()}',
+                email=f'{role.lower()}@example.com',
+                password='StrongPass123!',
+                role=role,
+                department='CS',
+                is_active=True,
+            )
+            self.client.force_login(user)
+            resp = self.client.get(reverse('users:dashboard'))
+            self.assertEqual(resp.status_code, 200)
+
     def test_ping_endpoint_for_uptimerobot(self):
         get_resp = self.client.get(reverse('users:ping'))
         self.assertEqual(get_resp.status_code, 200)

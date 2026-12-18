@@ -106,3 +106,14 @@ class AuthFlowTests(TestCase):
         self.assertContains(response, 'Run timed exams without the chaos.')
         self.assertContains(response, reverse('users:register'))
         self.assertContains(response, reverse('users:login'))
+        self.assertNotContains(response, 'Departments switch and stay')
+        self.assertNotContains(response, 'Plans that grow with your campus')
+        self.assertNotContains(response, 'Questions from admins')
+
+    def test_ping_endpoint_for_uptimerobot(self):
+        get_resp = self.client.get(reverse('users:ping'))
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(get_resp.json(), {'status': 'ok'})
+
+        head_resp = self.client.head(reverse('users:ping'))
+        self.assertEqual(head_resp.status_code, 200)

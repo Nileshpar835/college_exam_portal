@@ -5,7 +5,9 @@ from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 from django.conf import settings
 from django.shortcuts import get_object_or_404
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Count, Q
@@ -39,6 +41,15 @@ def landing(request):
     Render the public SaaS-style landing page for College Exam Portal.
     """
     return render(request, 'users/landing.html')
+
+
+@never_cache
+@require_http_methods(["GET", "HEAD"])
+def ping(request):
+    """
+    Lightweight health/uptime endpoint for UptimeRobot keep-alive checks.
+    """
+    return JsonResponse({"status": "ok"})
 
 def _is_smtp_configured():
     """Return True when an email backend is usable without placeholder SMTP credentials."""

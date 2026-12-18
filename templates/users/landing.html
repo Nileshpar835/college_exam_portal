@@ -683,6 +683,12 @@
     }
 
     /* Process */
+    .process-band {
+      border-top: 1px solid var(--hairline);
+      padding-top: 88px;
+      padding-bottom: 96px;
+    }
+
     .process-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -743,243 +749,6 @@
       font-size: 15px;
       color: var(--ink-secondary);
       max-width: 48ch;
-    }
-
-    /* Testimonials */
-    .testimonials-head {
-      margin: 0 0 36px;
-      font-size: 28px;
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      color: var(--ink-primary);
-    }
-
-    .quote-glyph {
-      font-size: 38px;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--ink-primary);
-      margin-bottom: 16px;
-      letter-spacing: -0.05em;
-    }
-
-    .featured-quote-text {
-      margin: 0 0 24px;
-      font-size: 28px;
-      font-weight: 500;
-      line-height: 1.26;
-      letter-spacing: -0.02em;
-      color: var(--ink-primary);
-      max-width: 32ch;
-    }
-
-    .quote-author {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .quote-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 9999px;
-      background: var(--bg-surface);
-      border: 1px solid var(--hairline);
-      color: var(--ink-primary);
-      font-size: 13px;
-      font-weight: 600;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .author-name {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .author-role {
-      font-size: 13px;
-      color: var(--ink-muted);
-    }
-
-    .subquotes-grid {
-      margin-top: 56px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 48px;
-    }
-
-    .subquote-text {
-      margin: 0 0 20px;
-      font-size: 16px;
-      line-height: 1.6;
-      color: var(--ink-secondary);
-    }
-
-    /* Pricing */
-    .pricing-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-      align-items: stretch;
-    }
-
-    .plan-card {
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-surface);
-      padding: 28px;
-      background: var(--bg-page);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .plan-card.is-featured {
-      border: 1.5px solid var(--bg-inverse);
-    }
-
-    .plan-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .plan-name {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 500;
-      color: var(--ink-primary);
-    }
-
-    .plan-badge {
-      padding: 3px 10px;
-      border-radius: var(--radius-pill);
-      background: var(--bg-inverse);
-      color: var(--ink-inverse);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .plan-price {
-      display: flex;
-      align-items: baseline;
-      gap: 4px;
-      margin-bottom: 10px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .plan-amount {
-      font-size: 36px;
-      font-weight: 500;
-      letter-spacing: -0.025em;
-      color: var(--ink-primary);
-    }
-
-    .plan-unit {
-      font-size: 14px;
-      color: var(--ink-muted);
-    }
-
-    .plan-desc {
-      margin: 0 0 22px;
-      font-size: 14px;
-      color: var(--ink-secondary);
-      min-height: 42px;
-    }
-
-    .plan-cta {
-      width: 100%;
-      margin-bottom: 24px;
-    }
-
-    .plan-features {
-      border-top: 1px solid var(--hairline);
-      padding-top: 20px;
-      margin: 0;
-      padding-left: 0;
-      list-style: none;
-      display: grid;
-      gap: 12px;
-    }
-
-    .plan-features li {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      font-size: 14px;
-      color: var(--ink-secondary);
-    }
-
-    .check-circle {
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: var(--bg-surface);
-      border: 1px solid var(--hairline);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: var(--ink-primary);
-    }
-
-    /* FAQ */
-    .faq-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-      gap: 64px;
-      align-items: start;
-    }
-
-    .faq-list {
-      border-top: 1px solid var(--hairline);
-    }
-
-    .faq-item {
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .faq-trigger {
-      width: 100%;
-      background: transparent;
-      border: 0;
-      padding: 20px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      text-align: left;
-      font-size: 16px;
-      font-weight: 500;
-      color: var(--ink-primary);
-    }
-
-    .faq-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      border: 1px solid var(--hairline);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      color: var(--ink-secondary);
-      font-size: 16px;
-      line-height: 1;
-    }
-
-    .faq-panel {
-      padding-bottom: 20px;
-      font-size: 15px;
-      line-height: 1.6;
-      color: var(--ink-secondary);
-      max-width: 58ch;
-    }
-
-    .faq-panel[hidden] {
-      display: none;
     }
 
     /* Closing Banner */
@@ -1082,8 +851,6 @@
     .hero-grid > *,
     .feature-row > *,
     .process-grid > *,
-    .faq-grid > *,
-    .pricing-grid > *,
     .footer-top > * {
       min-width: 0;
     }
@@ -1094,8 +861,7 @@
       }
 
       .feature-row,
-      .process-grid,
-      .faq-grid {
+      .process-grid {
         gap: 40px;
       }
     }
@@ -1103,9 +869,7 @@
     @media (max-width: 960px) {
       .hero-grid,
       .feature-row,
-      .process-grid,
-      .faq-grid,
-      .pricing-grid {
+      .process-grid {
         grid-template-columns: 1fr;
         gap: 36px;
       }
@@ -1129,7 +893,8 @@
         --page-margin: 20px;
       }
 
-      .band {
+      .band,
+      .process-band {
         padding-top: 64px;
         padding-bottom: 48px;
       }
@@ -1152,10 +917,6 @@
         font-size: clamp(26px, 6vw, 32px);
       }
 
-      .featured-quote-text {
-        font-size: clamp(21px, 5vw, 25px);
-      }
-
       .closing-title {
         font-size: clamp(24px, 5.5vw, 28px);
       }
@@ -1168,7 +929,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .subquotes-grid,
       .app-mini-row,
       .footer-top {
         grid-template-columns: 1fr;
@@ -1193,10 +953,6 @@
       .quiz-panel {
         padding: 14px;
       }
-
-      .plan-card {
-        padding: 22px;
-      }
     }
   </style>
 </head>
@@ -1218,8 +974,8 @@
           <ul class="nav-links">
             <li><a href="#features">Features</a></li>
             <li><a href="#workflow">Workflow</a></li>
-            <li><a href="#plans">Plans</a></li>
-            <li><a href="#faq">FAQ</a></li>
+            <li><a href="{% url 'exams:quiz_list' %}">Quizzes</a></li>
+            <li><a href="{% url 'materials:material_list' %}">Materials</a></li>
           </ul>
         </nav>
 
@@ -1246,8 +1002,8 @@
         <nav aria-label="Mobile navigation">
           <a href="#features" class="nav-item">Features</a>
           <a href="#workflow" class="nav-item">Workflow</a>
-          <a href="#plans" class="nav-item">Plans</a>
-          <a href="#faq" class="nav-item">FAQ</a>
+          <a href="{% url 'exams:quiz_list' %}" class="nav-item">Quizzes</a>
+          <a href="{% url 'materials:material_list' %}" class="nav-item">Materials</a>
           <div class="drawer-actions">
             {% if user.is_authenticated %}
               <a href="{% url 'users:profile' %}" class="btn btn-secondary">Profile</a>
@@ -1358,7 +1114,7 @@
     </section>
 
     <!-- Logo Cloud -->
-    <section class="logo-cloud">
+    <section id="departments" class="logo-cloud">
       <div class="container">
         <p class="logo-caption">Structured for every academic department</p>
         <div class="logo-row">
@@ -1488,7 +1244,7 @@
     </section>
 
     <!-- Process -->
-    <section id="workflow" class="band">
+    <section id="workflow" class="process-band">
       <div class="container">
         <div class="process-grid">
           <div>
@@ -1521,206 +1277,6 @@
               </div>
             </li>
           </ol>
-        </div>
-      </div>
-    </section>
-
-    <!-- Testimonials -->
-    <section class="band">
-      <div class="container">
-        <h2 class="testimonials-head">Departments switch and stay</h2>
-
-        <div>
-          <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
-          <blockquote class="featured-quote-text">
-            We moved our mid-term quizzes and unit PDFs into one portal and cut manual grading down to zero.
-          </blockquote>
-          <div class="quote-author">
-            <div class="quote-avatar" aria-hidden="true">MD</div>
-            <div>
-              <div class="author-name">Dr. Meera Deshmukh</div>
-              <div class="author-role">Head of Department, Computer Science</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="subquotes-grid">
-          <div>
-            <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
-            <p class="subquote-text">
-              Creating a 30-minute MCQ test with weighted marks takes minutes, and seeing student pass rates immediately after submission saves hours every week.
-            </p>
-            <div class="quote-author">
-              <div class="quote-avatar" aria-hidden="true">AN</div>
-              <div>
-                <div class="author-name">Prof. Arjun Nair</div>
-                <div class="author-role">Faculty Coordinator, Information Tech</div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div class="quote-glyph" aria-hidden="true">&ldquo;</div>
-            <p class="subquote-text">
-              Having lecture notes, announcements, upcoming quizzes, and past scores in one clean dashboard makes exam week much easier to track.
-            </p>
-            <div class="quote-author">
-              <div class="quote-avatar" aria-hidden="true">RP</div>
-              <div>
-                <div class="author-name">Riya Patel</div>
-                <div class="author-role">Final-Year Student, B.Sc. IT</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Pricing / Plans -->
-    <section id="plans" class="band">
-      <div class="container">
-        <div class="section-head-center">
-          <h2 class="section-title">Plans that grow with your campus</h2>
-          <p class="section-sub">
-            Start free for a single course or roll out dedicated role dashboards across every department.
-          </p>
-        </div>
-
-        <div class="pricing-grid">
-          <div class="plan-card">
-            <div class="plan-top">
-              <h3 class="plan-name">Course Starter</h3>
-            </div>
-            <div class="plan-price">
-              <span class="plan-amount">$0</span>
-              <span class="plan-unit">/department</span>
-            </div>
-            <p class="plan-desc">Everything needed for a class or pilot batch to run online MCQ tests.</p>
-            <a href="{% url 'users:register' %}" class="btn btn-secondary plan-cta">Get started free</a>
-            <ul class="plan-features">
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Unlimited timed MCQ quizzes</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Instant auto-grading &amp; results</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Student &amp; faculty dashboards</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Study material links &amp; PDFs</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Single-attempt enforcement</span></li>
-            </ul>
-          </div>
-
-          <div class="plan-card is-featured">
-            <div class="plan-top">
-              <h3 class="plan-name">Department</h3>
-              <span class="plan-badge">Recommended</span>
-            </div>
-            <div class="plan-price">
-              <span class="plan-amount">$19</span>
-              <span class="plan-unit">/month</span>
-            </div>
-            <p class="plan-desc">Full HOD oversight, integrity monitoring, and campus-wide announcements.</p>
-            <a href="{% url 'users:register' %}" class="btn btn-primary plan-cta">Create account</a>
-            <ul class="plan-features">
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Everything in Course Starter</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>HOD faculty &amp; student directory</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Tab-switch security violation logs</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Cloud PDF storage per subject</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Department-wide announcements</span></li>
-            </ul>
-          </div>
-
-          <div class="plan-card">
-            <div class="plan-top">
-              <h3 class="plan-name">University</h3>
-            </div>
-            <div class="plan-price">
-              <span class="plan-amount">$49</span>
-              <span class="plan-unit">/month</span>
-            </div>
-            <p class="plan-desc">Multi-department administration with dedicated PostgreSQL hosting and support.</p>
-            <a href="{% url 'users:login' %}" class="btn btn-secondary plan-cta">Sign in to portal</a>
-            <ul class="plan-features">
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Everything in Department</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Multiple HOD &amp; faculty cohorts</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Custom domain &amp; SSL setup</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Automated backups &amp; migration support</span></li>
-              <li><span class="check-circle" aria-hidden="true">&#10003;</span><span>Priority onboarding assistance</span></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="band">
-      <div class="container">
-        <div class="faq-grid">
-          <div>
-            <h2 class="section-title">Questions from admins</h2>
-            <p class="section-sub" style="margin-bottom: 18px;">
-              Clear answers about student accounts, exam security, and grading before you roll out.
-            </p>
-            <a href="{% url 'users:register' %}" class="text-link">Create your account &rarr;</a>
-          </div>
-
-          <div class="faq-list">
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="true" aria-controls="faq-1">
-                <span>How do students and faculty get started?</span>
-                <span class="faq-icon" aria-hidden="true">&minus;</span>
-              </button>
-              <div id="faq-1" class="faq-panel">
-                Students and staff can register directly from the sign-up page with their username, email, role, and department, or an HOD can create faculty accounts from the HOD dashboard.
-              </div>
-            </div>
-
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-2">
-                <span>Can students retake a quiz after submitting?</span>
-                <span class="faq-icon" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-2" class="faq-panel" hidden>
-                No. Each student is limited to one attempt per quiz at both the view and database levels, and revisiting the quiz redirects straight to their recorded result.
-              </div>
-            </div>
-
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-3">
-                <span>How does tab-switch monitoring work during an exam?</span>
-                <span class="faq-icon" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-3" class="faq-panel" hidden>
-                The exam timer monitors browser visibility changes, logs security violation details on the attempt, and records whether submission was manual, timed out, or triggered by tab-switch violations.
-              </div>
-            </div>
-
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-4">
-                <span>Can faculty sign in with either username or email?</span>
-                <span class="faq-icon" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-4" class="faq-panel" hidden>
-                Yes. The authentication backend accepts either a username or an email address (case-insensitive) and routes users directly to their Student, Faculty, or HOD dashboard.
-              </div>
-            </div>
-
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-5">
-                <span>What formats are supported for study materials?</span>
-                <span class="faq-icon" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-5" class="faq-panel" hidden>
-                Faculty can upload study documents (such as PDFs) stored in cloud storage or attach external resource URLs, tagged by subject and title.
-              </div>
-            </div>
-
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-6">
-                <span>Can an HOD deactivate or update user accounts?</span>
-                <span class="faq-icon" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-6" class="faq-panel" hidden>
-                Yes. From the user directory, an HOD can edit student or faculty profiles, switch roles between Student and Faculty, activate or deactivate accounts, or remove entries.
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1761,10 +1317,10 @@
         <div>
           <h3 class="footer-col-title">Portal</h3>
           <ul class="footer-links">
+            <li><a href="#top">Overview</a></li>
+            <li><a href="#departments">Departments</a></li>
             <li><a href="#features">Features</a></li>
             <li><a href="#workflow">Workflow</a></li>
-            <li><a href="#plans">Plans</a></li>
-            <li><a href="#faq">FAQ</a></li>
           </ul>
         </div>
 
@@ -1817,18 +1373,6 @@
           });
         });
       }
-
-      document.querySelectorAll('.faq-trigger').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const panelId = btn.getAttribute('aria-controls');
-          const panel = document.getElementById(panelId);
-          const icon = btn.querySelector('.faq-icon');
-          const expanded = btn.getAttribute('aria-expanded') === 'true';
-          btn.setAttribute('aria-expanded', String(!expanded));
-          if (panel) panel.hidden = expanded;
-          if (icon) icon.textContent = expanded ? '+' : '−';
-        });
-      });
     })();
   </script>
 </body>

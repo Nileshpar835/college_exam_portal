@@ -537,7 +537,90 @@ footer {
     font-size: 0.92rem;
 }
 
+/* Split form + guidance layout */
+.cep-split-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr);
+    gap: 1.5rem;
+    align-items: start;
+    min-width: 0;
+}
+
+.cep-split-layout > * {
+    min-width: 0;
+}
+
+.cep-aside-stack {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.cep-aside-card {
+    background: var(--cep-surface);
+    border: 1px solid var(--cep-hairline);
+    border-radius: var(--cep-radius-surface);
+    padding: 1.25rem;
+}
+
+.cep-aside-card h3,
+.cep-aside-card h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.65rem;
+}
+
+.cep-aside-card p {
+    font-size: 0.9rem;
+    color: var(--cep-ink-secondary);
+    margin: 0 0 0.75rem;
+}
+
+.cep-check-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.cep-check-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--cep-ink-secondary);
+    line-height: 1.45;
+}
+
+.cep-check-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--cep-radius-pill);
+    background: var(--cep-bg);
+    border: 1px solid var(--cep-hairline);
+    color: var(--cep-ink);
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.cep-question-card {
+    background: var(--cep-surface);
+    border: 1px solid var(--cep-hairline);
+    border-radius: var(--cep-radius-surface);
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+}
+
 @media (max-width: 991.98px) {
+    .cep-split-layout {
+        grid-template-columns: 1fr;
+    }
+
     .cep-grid-3 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

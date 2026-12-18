@@ -1,53 +1,81 @@
 {% extends 'base.html' %}
 
+{% block title %}Upload Study Material — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">
-                    <h3>Upload Study Material</h3>
-                </div>
-                <div class="card-body">
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <form method="post" enctype="multipart/form-data" id="uploadForm">
-                        {% csrf_token %}
-                        {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label">
-                                {{ field.label }}
-                                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
-                            </label>
-                            {{ field }}
-                            {% if field.help_text %}
-                            <small class="text-muted">{{ field.help_text }}</small>
-                            {% endif %}
-                            {% if field.errors %}
-                            <div class="invalid-feedback d-block">
-                                {{ field.errors.0 }}
-                            </div>
-                            {% endif %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Study Library</span>
+            <h1 class="cep-dash-title">Upload Study Material</h1>
+            <p class="cep-dash-sub">Share lecture notes, unit PDFs, or reference links with students in your department.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'materials:material_list' %}" class="btn btn-secondary">Browse Materials</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Material Information</h3>
+            </div>
+            <div class="p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                        {% endfor %}
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary" id="submitBtn">
-                                <span id="submitText">Upload Material</span>
-                                <span id="submitSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
-                            </button>
-                            <a href="{% url 'materials:material_list' %}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
-                </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label">
+                            {{ field.label }}
+                            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small class="text-muted d-block mt-1">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex flex-wrap gap-2 pt-2">
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <span id="submitText">Upload Material</span>
+                            <span id="submitSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                        </button>
+                        <a href="{% url 'materials:material_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>Publishing Checklist</h3>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span>Use a clear title including the unit or module number (e.g., <strong>Unit 3 — Trees &amp; Graphs</strong>).</span></li>
+                    <li><span class="cep-check-dot">2</span><span>Tag the exact subject name so students can filter materials quickly.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Attach a PDF/document file, an external resource link, or both.</span></li>
+                    <li><span class="cep-check-dot">4</span><span>Published materials appear immediately on Student dashboards and the Study Library.</span></li>
+                </ul>
+            </div>
+
+            <div class="cep-aside-card">
+                <h3>Need to Post a Notice Too?</h3>
+                <p>Send exam schedules or unit reminders straight to all dashboards.</p>
+                <a href="{% url 'materials:news_create' %}" class="btn btn-outline-primary btn-sm">Create Announcement</a>
+            </div>
+        </aside>
     </div>
 </div>
 
@@ -56,7 +84,7 @@ document.getElementById('uploadForm').addEventListener('submit', function() {
     const submitBtn = document.getElementById('submitBtn');
     const submitText = document.getElementById('submitText');
     const submitSpinner = document.getElementById('submitSpinner');
-    
+
     submitBtn.disabled = true;
     submitText.textContent = 'Uploading...';
     submitSpinner.classList.remove('d-none');

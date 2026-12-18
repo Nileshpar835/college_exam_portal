@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
 
+{% block title %}Sign in — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-body p-5">
-                <h2 class="text-center mb-4">Login</h2>
+<div class="cep-dash">
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h1 class="h4 mb-0">Sign in to your account</h1>
+            </div>
+            <div class="p-4">
                 {% if messages %}
                     {% for message in messages %}
                         <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
@@ -14,35 +18,48 @@
                         </div>
                     {% endfor %}
                 {% endif %}
+
                 <form method="post" novalidate>
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
-                    <div class="form-group mb-3">
-                        <label for="username">Username or Email</label>
-                        <input type="text" name="username" id="username" class="form-control" required 
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username or Email</label>
+                        <input type="text" name="username" id="username" class="form-control" required
                                placeholder="Enter your username or email"
                                value="{{ request.POST.username|default:'' }}">
-                        <small class="form-text text-muted">You can login with either your username or email address</small>
+                        <small class="form-text text-muted">You can sign in with either your username or email address.</small>
                     </div>
-                    <div class="form-group mb-3">
-                        <label for="password">Password</label>
-                        <input type="password" name="password" id="password" class="form-control" required>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" name="password" id="password" class="form-control" placeholder="Enter your password" required>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Login</button>
+                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
                 </form>
-                <div class="text-center mt-3">
-                    <p>New user? <a href="{% url 'users:register' %}">Register here</a></p>
+
+                <div class="text-center mt-3 pt-3 border-top">
+                    <span class="text-muted small">New to the portal?</span>
+                    <a href="{% url 'users:register' %}" class="small fw-medium ms-1">Create an account</a>
                 </div>
-                
-                <!-- Debug info (remove in production) -->
-                {% if debug %}
-                <div class="mt-3 text-muted small">
-                    <p>Debug: Template loaded successfully</p>
-                    <p>User authenticated: {{ user.is_authenticated }}</p>
-                </div>
-                {% endif %}
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>One Portal for Every Role</h3>
+                <p>Sign in once and jump straight to your role workspace—Student, Faculty, or Head of Department.</p>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span><strong>Students:</strong> Take timed MCQ quizzes, review results, and download unit materials.</span></li>
+                    <li><span class="cep-check-dot">2</span><span><strong>Faculty:</strong> Author quizzes, monitor submissions, and publish notes.</span></li>
+                    <li><span class="cep-check-dot">3</span><span><strong>HODs:</strong> Manage department users and broadcast announcements.</span></li>
+                </ul>
+            </div>
+
+            <div class="cep-aside-card">
+                <h3>Explore the Portal</h3>
+                <p>Want an overview of how exams, integrity checks, and study libraries work?</p>
+                <a href="{% url 'users:landing' %}" class="btn btn-outline-primary btn-sm">View Portal Overview</a>
+            </div>
+        </aside>
     </div>
 </div>
 {% endblock %}

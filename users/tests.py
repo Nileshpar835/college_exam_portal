@@ -150,3 +150,29 @@ class AuthFlowTests(TestCase):
 
         head_resp = self.client.head(reverse('users:ping'))
         self.assertEqual(head_resp.status_code, 200)
+
+    def test_form_and_list_pages_render(self):
+        hod = User.objects.create_user(
+            username='hod_render',
+            email='hod_render@example.com',
+            password='StrongPass123!',
+            role='HOD',
+            department='CS',
+            is_active=True,
+        )
+        self.client.force_login(hod)
+
+        for url_name in (
+            'users:create_faculty',
+            'users:profile',
+            'users:edit_profile',
+            'users:change_password',
+            'exams:quiz_create',
+            'exams:quiz_list',
+            'materials:material_upload',
+            'materials:material_list',
+            'materials:news_create',
+            'materials:news_list',
+        ):
+            resp = self.client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 200, f'Failed rendering {url_name}')

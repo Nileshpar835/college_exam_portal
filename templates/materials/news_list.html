@@ -1,28 +1,52 @@
 {% extends 'base.html' %}
 
-{% block content %}
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Announcements</h2>
-        {% if user.role != 'STUDENT' %}
-        <a href="{% url 'materials:news_create' %}" class="btn btn-primary">Create Announcement</a>
-        {% endif %}
-    </div>
+{% block title %}Announcements — College Exam Portal{% endblock %}
 
-    <div class="row">
-        {% for news in news_list %}
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">{{ news.title }}</h5>
-                    <p class="card-text">{{ news.content }}</p>
-                    <div class="text-muted">
-                        Posted by {{ news.created_by.username }} on {{ news.created_at|date }}
-                    </div>
-                </div>
-            </div>
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Department Notices</span>
+            <h1 class="cep-dash-title">Announcements</h1>
+            <p class="cep-dash-sub">Exam schedules, academic updates, and reminders posted by faculty and HODs.</p>
         </div>
+        <div class="cep-dash-actions">
+            {% if user.role != 'STUDENT' %}
+                <a href="{% url 'materials:news_create' %}" class="btn btn-primary">Create Announcement</a>
+            {% endif %}
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    {% if news_list %}
+    <div class="cep-grid-2">
+        {% for news in news_list %}
+        <article class="cep-card">
+            <div>
+                <h2 class="h5 mb-2 fw-semibold">{{ news.title }}</h2>
+                <p class="text-muted mb-3">{{ news.content }}</p>
+            </div>
+            <div class="cep-meta-row">
+                <span>Posted by {{ news.created_by.username }}</span>
+                <span>{{ news.created_at|date:"M d, Y" }}</span>
+            </div>
+        </article>
         {% endfor %}
     </div>
+    {% else %}
+    <div class="cep-empty">
+        <p class="mb-2 fw-medium text-dark">No announcements posted yet.</p>
+        <p class="mb-3">
+            {% if user.role != 'STUDENT' %}
+                Share exam dates or department updates so students see them right on their dashboard.
+            {% else %}
+                There are no active notices right now.
+            {% endif %}
+        </p>
+        {% if user.role != 'STUDENT' %}
+            <a href="{% url 'materials:news_create' %}" class="btn btn-primary btn-sm">Post Announcement</a>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

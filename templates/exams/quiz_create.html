@@ -1,154 +1,197 @@
 {% extends 'base.html' %}
 
+{% block title %}Create Quiz — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card">
-                <div class="card-header">
-                    <h3>Create New Quiz</h3>
-                </div>
-                <div class="card-body">
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <form method="post" id="quiz-form">
-                        {% csrf_token %}
-                        
-                        <!-- Quiz Basic Information -->
-                        <div class="row mb-4">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="{{ form.title.id_for_label }}" class="form-label">Quiz Title</label>
-                                    {{ form.title }}
-                                    {% if form.title.errors %}
-                                        <div class="text-danger small">{{ form.title.errors.0 }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label for="{{ form.duration.id_for_label }}" class="form-label">Duration (minutes)</label>
-                                    {{ form.duration }}
-                                    {% if form.duration.errors %}
-                                        <div class="text-danger small">{{ form.duration.errors.0 }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label for="{{ form.passing_score.id_for_label }}" class="form-label">Passing Score (%)</label>
-                                    {{ form.passing_score }}
-                                    {% if form.passing_score.errors %}
-                                        <div class="text-danger small">{{ form.passing_score.errors.0 }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Assessment Builder</span>
+            <h1 class="cep-dash-title">Create New Quiz</h1>
+            <p class="cep-dash-sub">Set the exam duration, passing threshold, and multiple-choice questions for your students.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'exams:quiz_list' %}" class="btn btn-secondary">All Quizzes</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Quiz Details &amp; Questions</h3>
+                <button type="button" class="btn btn-primary btn-sm" onclick="addQuestion()">+ Add Question</button>
+            </div>
+            <div class="p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                        
-                        <div class="mb-4">
-                            <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
-                            {{ form.description }}
-                            {% if form.description.errors %}
-                                <div class="text-danger small">{{ form.description.errors.0 }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" id="quiz-form">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">Quiz Title</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                                <div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>
                             {% endif %}
                         </div>
+                        <div class="col-sm-6 col-md-3 mb-3">
+                            <label for="{{ form.duration.id_for_label }}" class="form-label">Duration (min)</label>
+                            {{ form.duration }}
+                            {% if form.duration.errors %}
+                                <div class="text-danger small mt-1">{{ form.duration.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-sm-6 col-md-3 mb-3">
+                            <label for="{{ form.passing_score.id_for_label }}" class="form-label">Passing (%)</label>
+                            {{ form.passing_score }}
+                            {% if form.passing_score.errors %}
+                                <div class="text-danger small mt-1">{{ form.passing_score.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
 
-                        <!-- Questions Section -->
-                        <div class="mb-4">
+                    <div class="mb-4">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description &amp; Instructions</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h4 class="h5 mb-0">Questions</h4>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="addQuestion()">+ Add Another Question</button>
+                    </div>
+
+                    <div id="questions-container">
+                        <div class="cep-question-card question-form" data-question-index="0">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h4>Questions</h4>
-                                <button type="button" class="btn btn-success" onclick="addQuestion()">Add Question</button>
+                                <h5 class="h6 mb-0 fw-semibold">Question 1</h5>
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeQuestion(this)">Remove</button>
                             </div>
-                            
-                            <div id="questions-container">
-                                <div class="question-form border p-3 mb-3" data-question-index="0">
-                                    <div class="d-flex justify-content-between align-items-center mb-3">
-                                        <h5>Question 1</h5>
-                                        <button type="button" class="btn btn-danger btn-sm" onclick="removeQuestion(this)">Remove</button>
-                                    </div>
-                                    
-                                    <div class="mb-3">
-                                        <label class="form-label">Question Text</label>
-                                        <textarea name="questions-0-text" class="form-control" rows="3" required></textarea>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Option 1</label>
-                                            <input type="text" name="questions-0-option_1" class="form-control" required>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Option 2</label>
-                                            <input type="text" name="questions-0-option_2" class="form-control" required>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Option 3</label>
-                                            <input type="text" name="questions-0-option_3" class="form-control" required>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Option 4</label>
-                                            <input type="text" name="questions-0-option_4" class="form-control" required>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Correct Answer</label>
-                                            <select name="questions-0-correct_answer" class="form-control" required>
-                                                <option value="">Select correct option</option>
-                                                <option value="1">Option 1</option>
-                                                <option value="2">Option 2</option>
-                                                <option value="3">Option 3</option>
-                                                <option value="4">Option 4</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label class="form-label">Marks</label>
-                                            <input type="number" name="questions-0-marks" class="form-control" value="1" min="1" required>
-                                        </div>
-                                    </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Question Text</label>
+                                <textarea name="questions-0-text" class="form-control" rows="3" placeholder="Enter the question prompt..." required></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Option 1</label>
+                                    <input type="text" name="questions-0-option_1" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Option 2</label>
+                                    <input type="text" name="questions-0-option_2" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Option 3</label>
+                                    <input type="text" name="questions-0-option_3" class="form-control" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Option 4</label>
+                                    <input type="text" name="questions-0-option_4" class="form-control" required>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Correct Answer</label>
+                                    <select name="questions-0-correct_answer" class="form-control" required>
+                                        <option value="">Select correct option</option>
+                                        <option value="1">Option 1</option>
+                                        <option value="2">Option 2</option>
+                                        <option value="3">Option 3</option>
+                                        <option value="4">Option 4</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label class="form-label">Marks</label>
+                                    <input type="number" name="questions-0-marks" class="form-control marks-input" value="1" min="1" required>
                                 </div>
                             </div>
                         </div>
-                        
-                        <div class="text-center">
-                            <button type="submit" class="btn btn-primary btn-lg">Create Quiz</button>
-                            <a href="{% url 'exams:quiz_list' %}" class="btn btn-secondary btn-lg">Cancel</a>
-                        </div>
-                    </form>
-                </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 pt-2">
+                        <button type="submit" class="btn btn-primary">Create Quiz</button>
+                        <a href="{% url 'exams:quiz_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>Live Quiz Summary</h3>
+                <div class="cep-kpi-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="p-3 bg-white border rounded">
+                        <div class="cep-kpi-label">Questions</div>
+                        <div class="cep-kpi-val" id="live-q-count">1</div>
+                    </div>
+                    <div class="p-3 bg-white border rounded">
+                        <div class="cep-kpi-label">Total Marks</div>
+                        <div class="cep-kpi-val" id="live-marks-total">1</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cep-aside-card">
+                <h3>Exam Integrity Rules</h3>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span>Each student gets a single attempt per quiz.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>The countdown auto-submits answers when time expires.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Tab switches are tracked and recorded on the attempt result.</span></li>
+                    <li><span class="cep-check-dot">4</span><span>Scores and pass/fail status calculate automatically on submit.</span></li>
+                </ul>
+            </div>
+        </aside>
     </div>
 </div>
 
 <script>
 let questionIndex = 1;
 
+function updateQuizSummary() {
+    const cards = document.querySelectorAll('.question-form');
+    let totalMarks = 0;
+    cards.forEach((card) => {
+        const markInput = card.querySelector('input[type="number"]');
+        const val = parseInt(markInput ? markInput.value : '1', 10);
+        if (!isNaN(val) && val > 0) totalMarks += val;
+    });
+    const countEl = document.getElementById('live-q-count');
+    const marksEl = document.getElementById('live-marks-total');
+    if (countEl) countEl.textContent = cards.length;
+    if (marksEl) marksEl.textContent = totalMarks;
+}
+
 function addQuestion() {
     const container = document.getElementById('questions-container');
     const questionDiv = document.createElement('div');
-    questionDiv.className = 'question-form border p-3 mb-3';
+    questionDiv.className = 'cep-question-card question-form';
     questionDiv.setAttribute('data-question-index', questionIndex);
-    
+
     questionDiv.innerHTML = `
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5>Question ${questionIndex + 1}</h5>
-            <button type="button" class="btn btn-danger btn-sm" onclick="removeQuestion(this)">Remove</button>
+            <h5 class="h6 mb-0 fw-semibold">Question ${document.querySelectorAll('.question-form').length + 1}</h5>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeQuestion(this)">Remove</button>
         </div>
-        
+
         <div class="mb-3">
             <label class="form-label">Question Text</label>
-            <textarea name="questions-${questionIndex}-text" class="form-control" rows="3" required></textarea>
+            <textarea name="questions-${questionIndex}-text" class="form-control" rows="3" placeholder="Enter the question prompt..." required></textarea>
         </div>
-        
+
         <div class="row">
             <div class="col-md-6 mb-3">
                 <label class="form-label">Option 1</label>
@@ -167,9 +210,9 @@ function addQuestion() {
                 <input type="text" name="questions-${questionIndex}-option_4" class="form-control" required>
             </div>
         </div>
-        
+
         <div class="row">
-            <div class="col-md-6 mb-3">
+            <div class="col-md-6 mb-2">
                 <label class="form-label">Correct Answer</label>
                 <select name="questions-${questionIndex}-correct_answer" class="form-control" required>
                     <option value="">Select correct option</option>
@@ -179,29 +222,37 @@ function addQuestion() {
                     <option value="4">Option 4</option>
                 </select>
             </div>
-            <div class="col-md-6 mb-3">
+            <div class="col-md-6 mb-2">
                 <label class="form-label">Marks</label>
-                <input type="number" name="questions-${questionIndex}-marks" class="form-control" value="1" min="1" required>
+                <input type="number" name="questions-${questionIndex}-marks" class="form-control marks-input" value="1" min="1" required>
             </div>
         </div>
     `;
-    
+
     container.appendChild(questionDiv);
     questionIndex++;
+    updateQuizSummary();
 }
 
 function removeQuestion(button) {
-    const questionForm = button.closest('.question-form');
-    questionForm.remove();
+    const questions = document.querySelectorAll('.question-form');
+    if (questions.length <= 1) return;
+    button.closest('.question-form').remove();
     updateQuestionNumbers();
+    updateQuizSummary();
 }
 
 function updateQuestionNumbers() {
     const questions = document.querySelectorAll('.question-form');
     questions.forEach((question, index) => {
         const header = question.querySelector('h5');
-        header.textContent = `Question ${index + 1}`;
+        if (header) header.textContent = `Question ${index + 1}`;
     });
 }
+
+document.getElementById('questions-container').addEventListener('input', function (e) {
+    if (e.target && e.target.type === 'number') updateQuizSummary();
+});
+updateQuizSummary();
 </script>
 {% endblock %}

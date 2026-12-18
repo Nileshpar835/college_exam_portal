@@ -1,39 +1,68 @@
 {% extends 'base.html' %}
 
-{% block content %}
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Study Materials</h2>
-        {% if user.role != 'STUDENT' %}
-        <a href="{% url 'materials:material_upload' %}" class="btn btn-primary">Upload Material</a>
-        {% endif %}
-    </div>
+{% block title %}Study Materials — College Exam Portal{% endblock %}
 
-    <div class="row">
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Study Library</span>
+            <h1 class="cep-dash-title">Study Materials</h1>
+            <p class="cep-dash-sub">Course notes, unit PDFs, and curated external links uploaded by your faculty.</p>
+        </div>
+        <div class="cep-dash-actions">
+            {% if user.role != 'STUDENT' %}
+                <a href="{% url 'materials:material_upload' %}" class="btn btn-primary">Upload Material</a>
+            {% endif %}
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    {% if materials %}
+    <div class="cep-grid-2">
         {% for material in materials %}
-        <div class="col-md-6 mb-4">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">{{ material.title }}</h5>
-                    <p class="card-text">{{ material.description }}</p>
-                    <p class="text-muted">Subject: {{ material.subject }}</p>
-                    {% if material.file_url %}
-                        <a href="{{ material.file_url }}" class="btn btn-primary" target="_blank">Download</a>
-                    {% endif %}
-                    {% if material.external_link %}
-                        <a href="{{ material.external_link }}" class="btn btn-secondary" target="_blank">View Resource</a>
-                    {% endif %}
-                    {% if user == material.uploaded_by %}
-                        <a href="{% url 'materials:material_edit' material.pk %}" class="btn btn-sm btn-warning">Edit</a>
-                        <a href="{% url 'materials:material_delete' material.pk %}" class="btn btn-sm btn-danger">Delete</a>
-                    {% endif %}
+        <article class="cep-card">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h2 class="h5 mb-0 fw-semibold">{{ material.title }}</h2>
+                    <span class="cep-pill cep-pill-neutral">{{ material.subject }}</span>
                 </div>
-                <div class="card-footer text-muted">
-                    Uploaded by: {{ material.uploaded_by.username }} on {{ material.created_at|date }}
+                <p class="text-muted small mb-3">{{ material.description }}</p>
+                <div class="cep-meta-row">
+                    <span>Uploaded by {{ material.uploaded_by.username }}</span>
+                    <span>{{ material.created_at|date:"M d, Y" }}</span>
                 </div>
             </div>
-        </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                {% if material.file_url %}
+                    <a href="{{ material.file_url }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Download File</a>
+                {% endif %}
+                {% if material.external_link %}
+                    <a href="{{ material.external_link }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Open Link</a>
+                {% endif %}
+                {% if user == material.uploaded_by or user.role == 'HOD' %}
+                    <a href="{% url 'materials:material_edit' material.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                    <a href="{% url 'materials:material_delete' material.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                {% endif %}
+            </div>
+        </article>
         {% endfor %}
     </div>
+    {% else %}
+    <div class="cep-empty">
+        <p class="mb-2 fw-medium text-dark">No study materials uploaded yet.</p>
+        <p class="mb-3">
+            {% if user.role != 'STUDENT' %}
+                Upload unit PDFs or add reference links so students can prepare in one place.
+            {% else %}
+                Check back soon—your instructors haven't posted course materials yet.
+            {% endif %}
+        </p>
+        {% if user.role != 'STUDENT' %}
+            <a href="{% url 'materials:material_upload' %}" class="btn btn-primary btn-sm">Upload First Material</a>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,50 +1,71 @@
 {% extends 'base.html' %}
 
+{% block title %}Create Announcement — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">
-                    <h3>Create Announcement</h3>
-                </div>
-                <div class="card-body">
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <form method="post">
-                        {% csrf_token %}
-                        {% for field in form %}
-                        <div class="mb-3">
-                            <label for="{{ field.id_for_label }}" class="form-label">
-                                {{ field.label }}
-                                {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
-                            </label>
-                            {{ field }}
-                            {% if field.help_text %}
-                            <small class="text-muted">{{ field.help_text }}</small>
-                            {% endif %}
-                            {% if field.errors %}
-                            <div class="invalid-feedback d-block">
-                                {{ field.errors.0 }}
-                            </div>
-                            {% endif %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Department Notice</span>
+            <h1 class="cep-dash-title">Create Announcement</h1>
+            <p class="cep-dash-sub">Broadcast exam dates, syllabus updates, or schedule changes to department dashboards.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'materials:news_list' %}" class="btn btn-secondary">All Announcements</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Announcement Details</h3>
+            </div>
+            <div class="p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
-                        {% endfor %}
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">Create Announcement</button>
-                            <a href="{% url 'materials:news_list' %}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
-                </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label">
+                            {{ field.label }}
+                            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small class="text-muted d-block mt-1">{{ field.help_text }}</small>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex flex-wrap gap-2 pt-2">
+                        <button type="submit" class="btn btn-primary">Publish Announcement</button>
+                        <a href="{% url 'materials:news_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>Where Notices Appear</h3>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span>Shown at the top of Student, Faculty, and HOD dashboards.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>Archived chronologically in the Announcements feed with publish dates.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Include subject name, exam window, and action required in the message.</span></li>
+                </ul>
+            </div>
+        </aside>
     </div>
 </div>
 {% endblock %}

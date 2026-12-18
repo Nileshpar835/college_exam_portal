@@ -1,101 +1,108 @@
-<!-- filepath: e:\pythonprojects\college_exam_portal\templates\users\register.html -->
 {% extends 'base.html' %}
 
+{% block title %}Create Account — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow">
-            <div class="card-body p-5">
-                <h2 class="text-center mb-4">Register New Account</h2>
+<div class="cep-dash">
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h1 class="h4 mb-0">Create your account</h1>
+            </div>
+            <div class="p-4">
                 {% if messages %}
                     {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
                     {% endfor %}
                 {% endif %}
-                
+
                 <form method="post" novalidate>
                     {% csrf_token %}
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
-                        {{ form.username }}
-                        {% if form.username.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.username.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                            {{ form.username }}
+                            {% if form.username.errors %}
+                                <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
                     </div>
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
-                        {{ form.email }}
-                        {% if form.email.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.email.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.role.id_for_label }}" class="form-label">Role</label>
+                            {{ form.role }}
+                            {% if form.role.errors %}
+                                <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
+                            {{ form.department }}
+                            {% if form.department.errors %}
+                                <div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>
+                            {% endif %}
+                        </div>
                     </div>
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.role.id_for_label }}" class="form-label">Role</label>
-                        {{ form.role }}
-                        {% if form.role.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.role.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                            {{ form.password1 }}
+                            {% if form.password1.errors %}
+                                <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
+                            {{ form.password2 }}
+                            {% if form.password2.errors %}
+                                <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+                            {% endif %}
+                        </div>
                     </div>
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
-                        {{ form.department }}
-                        {% if form.department.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.department.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
-                        {{ form.password1 }}
-                        {% if form.password1.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.password1.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="form-group mb-3">
-                        <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
-                        {{ form.password2 }}
-                        {% if form.password2.errors %}
-                            <div class="text-danger small">
-                                {% for error in form.password2.errors %}
-                                    {{ error }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary w-100 mb-3">Create Account</button>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-2">Create Account</button>
                 </form>
-                
-                <div class="text-center">
-                    <p>Already have an account? <a href="{% url 'users:login' %}">Login here</a></p>
+
+                <div class="text-center mt-3 pt-3 border-top">
+                    <span class="text-muted small">Already have an account?</span>
+                    <a href="{% url 'users:login' %}" class="small fw-medium ms-1">Sign in here</a>
                 </div>
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>Ready in Seconds</h3>
+                <p>New accounts activate right away so you can sign in immediately after registering.</p>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span>Choose your role (Student, Faculty, or HOD) and academic department.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>Sign in using either your username or email address.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Access timed exams, instant grading, and study materials in one place.</span></li>
+                </ul>
+            </div>
+
+            <div class="cep-aside-card">
+                <h3>Portal Overview</h3>
+                <p>See how departments run online exams and share course resources.</p>
+                <a href="{% url 'users:landing' %}" class="btn btn-outline-primary btn-sm">Explore Features</a>
+            </div>
+        </aside>
     </div>
 </div>
 {% endblock %}

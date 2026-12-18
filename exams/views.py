@@ -1,21 +1,23 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from .models import Quiz, Question, Result
 from .forms import QuizForm, QuestionFormSet
 from django.contrib import messages
 
 @login_required
 def quiz_list(request):
+    base_qs = Quiz.objects.select_related('creator').annotate(question_count=Count('question')).order_by('-created_at')
     if request.user.role == 'STUDENT':
-        quizzes = Quiz.objects.filter(assigned_faculty__isnull=False)
-        # Add user results to each quiz for students
+        quizzes = list(base_qs.filter(assigned_faculty__isnull=False).distinct())
+        results_by_quiz = {
+            r.quiz_id: r
+            for r in Result.objects.filter(user=request.user, quiz__in=quizzes)
+        }
         for quiz in quizzes:
-            try:
-                quiz.user_results = Result.objects.get(user=request.user, quiz=quiz)
-            except Result.DoesNotExist:
-                quiz.user_results = None
+            quiz.user_results = results_by_quiz.get(quiz.id)
     else:
-        quizzes = Quiz.objects.all()
+        quizzes = base_qs
     return render(request, 'exams/quiz_list.html', {'quizzes': quizzes})
 
 @login_required

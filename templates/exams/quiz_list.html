@@ -15,7 +15,7 @@
                     <h5 class="card-title">{{ quiz.title }}</h5>
                     <p class="card-text">{{ quiz.description|truncatewords:20 }}</p>
                     <p>Duration: {{ quiz.duration }} minutes</p>
-                    <p>Questions: {{ quiz.question_set.count }}</p>
+                    <p>Questions: {{ quiz.question_count|default:quiz.question_set.count }}</p>
                     <p class="text-muted">By: {{ quiz.creator.username }}</p>
                     
                     {% if user.role == 'STUDENT' %}

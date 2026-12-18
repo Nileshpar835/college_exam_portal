@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.http import HttpResponseRedirect
 
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
@@ -17,7 +17,11 @@ from .models import CustomUser
 from exams.models import Result, Quiz
 from materials.models import News
 
+import logging
+import threading
 import uuid
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -51,6 +55,14 @@ def _is_smtp_configured():
     )
 
 
+def _send_email_async(email):
+    """Deliver verification email off the request thread so SMTP latency never blocks signup."""
+    try:
+        email.send(fail_silently=True)
+    except Exception:
+        logger.warning("Background verification email send failed", exc_info=True)
+
+
 def _send_verification_email(request, user, subject):
     """Send verification email if configured; returns (sent: bool, error: Exception | None)."""
     if not _is_smtp_configured():
@@ -73,7 +85,12 @@ def _send_verification_email(request, user, subject):
             to=[user.email],
         )
         email.attach_alternative(html_content, "text/html")
-        email.send()
+
+        backend = getattr(settings, 'EMAIL_BACKEND', '')
+        if 'smtp' in backend.lower():
+            threading.Thread(target=_send_email_async, args=(email,), daemon=True).start()
+        else:
+            email.send()
         return True, None
     except Exception as exc:
         return False, exc
@@ -214,36 +231,41 @@ def dashboard(request):
     context = {'user': request.user}
 
     if role == 'HOD':
+        role_counts = dict(
+            CustomUser.objects.values_list('role').annotate(total=Count('id'))
+        )
         context.update({
-            'faculty_count': CustomUser.objects.filter(role='FACULTY').count(),
-            'student_count': CustomUser.objects.filter(role='STUDENT').count(),
+            'faculty_count': role_counts.get('FACULTY', 0),
+            'student_count': role_counts.get('STUDENT', 0),
             'quiz_count': Quiz.objects.count(),
-            'recent_results': Result.objects.order_by('-completed_at')[:10],
+            'recent_results': Result.objects.select_related('user', 'quiz').order_by('-completed_at')[:10],
             'announcements': News.objects.order_by('-created_at')[:10],
         })
     elif role == 'FACULTY':
         from materials.models import StudyMaterial
         context.update({
             'created_quizzes': request.user.created_quizzes.order_by('-created_at')[:10],
-            'student_results': Result.objects.filter(quiz__creator=request.user).order_by('-completed_at')[:20],
+            'student_results': Result.objects.filter(quiz__creator=request.user).select_related('user', 'quiz').order_by('-completed_at')[:20],
             'materials': StudyMaterial.objects.filter(uploaded_by=request.user).order_by('-created_at')[:10],
             'announcements': News.objects.order_by('-created_at')[:10],
         })
     elif role == 'STUDENT':
         from materials.models import StudyMaterial
-        
-        # Get upcoming quizzes with completion status
-        upcoming_quizzes = Quiz.objects.order_by('-created_at')[:10]
+
+        upcoming_quizzes = list(
+            Quiz.objects.annotate(question_count=Count('question')).order_by('-created_at')[:10]
+        )
+        results_by_quiz = {
+            r.quiz_id: r
+            for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes)
+        }
         for quiz in upcoming_quizzes:
-            try:
-                quiz.user_results = Result.objects.get(user=request.user, quiz=quiz)
-            except Result.DoesNotExist:
-                quiz.user_results = None
-        
+            quiz.user_results = results_by_quiz.get(quiz.id)
+
         context.update({
             'upcoming_quizzes': upcoming_quizzes,
             'materials': StudyMaterial.objects.order_by('-created_at')[:10],
-            'user_results': Result.objects.filter(user=request.user).order_by('-completed_at')[:10],
+            'user_results': Result.objects.filter(user=request.user).select_related('quiz').order_by('-completed_at')[:10],
             'announcements': News.objects.order_by('-created_at')[:10],
         })
 

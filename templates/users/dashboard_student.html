@@ -63,7 +63,7 @@
                             <div class="card-body">
                                 <h5 class="card-title">{{ quiz.title }}</h5>
                                 <p>Duration: {{ quiz.duration }} minutes</p>
-                                <p>Questions: {{ quiz.question_set.count }}</p>
+                                <p>Questions: {{ quiz.question_count|default:quiz.question_set.count }}</p>
                                 <p>Passing Score: {{ quiz.passing_score }}%</p>
                                 
                                 {% with user_result=quiz.user_results %}

@@ -38,6 +38,7 @@
       font-size: 16px;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
 
     body {
@@ -45,6 +46,7 @@
       background: var(--bg-page);
       color: var(--ink-primary);
       font-family: var(--font-sans);
+      overflow-x: clip;
     }
 
     img, svg {
@@ -57,9 +59,10 @@
       text-decoration: none;
     }
 
-    button {
+    button, .btn {
       font-family: inherit;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     :focus-visible {
@@ -273,7 +276,7 @@
 
     .hero-title {
       margin: 0 0 20px;
-      font-size: 48px;
+      font-size: clamp(32px, 5vw, 48px);
       font-weight: 500;
       line-height: 1.08;
       letter-spacing: -0.028em;
@@ -1075,7 +1078,28 @@
       color: var(--ink-primary);
     }
 
-    /* Responsive */
+    /* Responsive across all devices */
+    .hero-grid > *,
+    .feature-row > *,
+    .process-grid > *,
+    .faq-grid > *,
+    .pricing-grid > *,
+    .footer-top > * {
+      min-width: 0;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid {
+        gap: 40px;
+      }
+
+      .feature-row,
+      .process-grid,
+      .faq-grid {
+        gap: 40px;
+      }
+    }
+
     @media (max-width: 960px) {
       .hero-grid,
       .feature-row,
@@ -1101,6 +1125,10 @@
     }
 
     @media (max-width: 720px) {
+      :root {
+        --page-margin: 20px;
+      }
+
       .band {
         padding-top: 64px;
         padding-bottom: 48px;
@@ -1120,16 +1148,16 @@
         padding-bottom: 48px;
       }
 
-      .hero-title {
-        font-size: 36px;
-      }
-
       .section-title {
-        font-size: 28px;
+        font-size: clamp(26px, 6vw, 32px);
       }
 
       .featured-quote-text {
-        font-size: 22px;
+        font-size: clamp(21px, 5vw, 25px);
+      }
+
+      .closing-title {
+        font-size: clamp(24px, 5.5vw, 28px);
       }
 
       .metrics-strip {
@@ -1144,6 +1172,30 @@
       .app-mini-row,
       .footer-top {
         grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .hero-actions,
+      .closing-actions {
+        width: 100%;
+      }
+
+      .hero-actions .btn,
+      .closing-actions .btn {
+        width: 100%;
+      }
+
+      .browser-body {
+        padding: 14px;
+      }
+
+      .quiz-panel {
+        padding: 14px;
+      }
+
+      .plan-card {
+        padding: 22px;
       }
     }
   </style>

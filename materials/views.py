@@ -40,7 +40,7 @@ def get_supabase_client():
 
 @login_required
 def material_list(request):
-    materials = StudyMaterial.objects.all()
+    materials = StudyMaterial.objects.select_related('uploaded_by').order_by('-created_at')
     return render(request, 'materials/material_list.html', {'materials': materials})
 
 

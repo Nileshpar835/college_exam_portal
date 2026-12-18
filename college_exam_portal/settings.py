@@ -38,7 +38,8 @@ if env_path.exists():
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-+@qoq+*uj0*0u5+k@e+-1=mb)hmx+om40%!j4ki5!b)n@(_#b$')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes', 'on')
+default_debug = 'False' if 'RENDER' in os.environ else 'True'
+DEBUG = os.environ.get('DEBUG', default_debug).lower() in ('1', 'true', 'yes', 'on')
 
 
 ALLOWED_HOSTS = ['examination-bmiit.onrender.com', '127.0.0.1', 'localhost']
@@ -73,6 +74,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -115,16 +117,26 @@ DATABASES = {
 # Prefer DATABASE_URL, fallback to SUPABASE_DB_URL
 db_url = os.environ.get('DATABASE_URL') or os.environ.get('SUPABASE_DB_URL')
 if db_url:
-    import urllib.parse as urlparse
-    url = urlparse.urlparse(db_url)
-    DATABASES['default'] = {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': url.path[1:],
-        'USER': url.username,
-        'PASSWORD': url.password,
-        'HOST': url.hostname,
-        'PORT': url.port or '5432',
-    }
+    try:
+        import dj_database_url
+        DATABASES['default'] = dj_database_url.parse(
+            db_url,
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    except ImportError:
+        import urllib.parse as urlparse
+        url = urlparse.urlparse(db_url)
+        DATABASES['default'] = {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': url.path[1:],
+            'USER': urlparse.unquote(url.username or ''),
+            'PASSWORD': urlparse.unquote(url.password or ''),
+            'HOST': url.hostname,
+            'PORT': url.port or '5432',
+            'CONN_MAX_AGE': 600,
+            'CONN_HEALTH_CHECKS': True,
+        }
 
 
 # Password validation

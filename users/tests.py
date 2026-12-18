@@ -28,12 +28,14 @@ class AuthFlowTests(TestCase):
         user = User.objects.get(username='student1')
         self.assertTrue(user.is_active)
 
-        # Login with username
+        # Login with username and verify dashboard loads
         login_resp = self.client.post(
             reverse('users:login'),
             {'username': ' student1 ', 'password': 'StrongPass123!'},
+            follow=True,
         )
         self.assertRedirects(login_resp, reverse('users:dashboard'))
+        self.assertEqual(login_resp.status_code, 200)
 
         # Logout and login with email (case-insensitive)
         self.client.get(reverse('users:logout'))

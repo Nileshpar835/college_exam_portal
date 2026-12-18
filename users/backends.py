@@ -9,22 +9,27 @@ class EmailOrUsernameModelBackend(BaseBackend):
     Custom authentication backend that allows users to login with either username or email
     """
     def authenticate(self, request, username=None, password=None, **kwargs):
-        if username is None or password is None:
+        if not username or password is None:
             return None
-        
-        try:
-            # Try to find user by username or email
-            user = User.objects.get(
-                Q(username__iexact=username) | Q(email__iexact=username)
+
+        identifier = username.strip()
+        if not identifier:
+            return None
+
+        candidates = list(
+            User.objects.filter(
+                Q(username__iexact=identifier) | Q(email__iexact=identifier)
             )
-        except User.DoesNotExist:
+        )
+        if not candidates:
             # Run the default password hasher once to reduce the timing
             # difference between an existing and a non-existing user
             User().set_password(password)
             return None
-        
-        if user.check_password(password) and self.user_can_authenticate(user):
-            return user
+
+        for user in candidates:
+            if user.check_password(password) and self.user_can_authenticate(user):
+                return user
         return None
     
     def user_can_authenticate(self, user):

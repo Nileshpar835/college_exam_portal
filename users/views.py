@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.http import HttpResponseRedirect
 
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
@@ -28,44 +29,71 @@ def home(request):
         return redirect('users:dashboard')
     return redirect('users:login')
 
+def _is_smtp_configured():
+    """Return True when an email backend is usable without placeholder SMTP credentials."""
+    backend = getattr(settings, 'EMAIL_BACKEND', '')
+    if 'smtp' not in backend.lower():
+        return True
+    host_user = getattr(settings, 'EMAIL_HOST_USER', '')
+    host_password = getattr(settings, 'EMAIL_HOST_PASSWORD', '')
+    return bool(
+        host_user
+        and host_user != 'your-email@gmail.com'
+        and host_password
+        and host_password != 'your-app-password'
+    )
+
+
+def _send_verification_email(request, user, subject):
+    """Send verification email if configured; returns (sent: bool, error: Exception | None)."""
+    if not _is_smtp_configured():
+        return False, None
+
+    try:
+        verify_url = request.build_absolute_uri(
+            reverse('users:verify_email', args=[str(user.email_verification_token)])
+        )
+        html_content = render_to_string('users/verify_email.html', {
+            'username': user.username,
+            'verify_url': verify_url,
+        })
+        text_content = strip_tags(html_content)
+
+        email = EmailMultiAlternatives(
+            subject=subject,
+            body=text_content,
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', settings.EMAIL_HOST_USER),
+            to=[user.email],
+        )
+        email.attach_alternative(html_content, "text/html")
+        email.send()
+        return True, None
+    except Exception as exc:
+        return False, exc
+
+
 def register(request):
     """
-    Handle user registration with email verification (modern HTML email).
+    Handle user registration and allow immediate login.
     """
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
-            user.is_active = False  # Deactivate until email is verified
-            # email_verification_token should be auto-set by model default
+            # Keep newly registered users active so failed/unconfigured SMTP never blocks login
+            user.is_active = True
             user.save()
 
-            # Send verification email
-            try:
-                verify_url = request.build_absolute_uri(
-                    reverse('users:verify_email', args=[str(user.email_verification_token)])
+            sent, _ = _send_verification_email(
+                request, user, "Verify your email - College Exam Portal"
+            )
+            if sent:
+                messages.success(
+                    request,
+                    'Registration successful 🎉. You can now log in. A verification link has also been sent to your email.',
                 )
-
-                subject = "Verify your email - College Exam Portal"
-                # Render modern HTML template
-                html_content = render_to_string('users/verify_email.html', {
-                    'username': user.username,
-                    'verify_url': verify_url,
-                })
-                text_content = strip_tags(html_content)  # Plain text fallback
-
-                email = EmailMultiAlternatives(
-                    subject=subject,
-                    body=text_content,
-                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', settings.EMAIL_HOST_USER),
-                    to=[user.email],
-                )
-                email.attach_alternative(html_content, "text/html")
-                email.send()
-
-                messages.success(request, 'Registration successful 🎉. Please check your email to verify your account.')
-            except Exception as e:
-                messages.warning(request, f'Registered, but failed to send verification email: {e}')
+            else:
+                messages.success(request, 'Registration successful 🎉. You can now log in.')
 
             return redirect('users:login')
     else:
@@ -76,60 +104,52 @@ def register(request):
 
 def login_view(request):
     """
-    Handle user login with email verification check and unauthorized access.
+    Handle user login with username or email.
     """
-    # Check if user is trying to access a protected page
     next_url = request.GET.get('next')
-    if next_url and not request.user.is_authenticated:
+    if request.method == 'GET' and next_url and not request.user.is_authenticated:
         messages.error(request, 'You must be logged in to access that page.')
-    
+
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        
-        # Debug: Check if credentials are received
-        print(f"Login attempt - Username/Email: {username}, Password received: {bool(password)}")
-        
-        # Check if user exists by username or email
-        try:
-            from django.db.models import Q
-            user_exists = CustomUser.objects.filter(
-                Q(username__iexact=username) | Q(email__iexact=username)
-            ).first()
-            if user_exists:
-                print(f"User found: {user_exists.username}, Email: {user_exists.email}, Active: {user_exists.is_active}, Email verified: {user_exists.is_email_verified}")
-            else:
-                print("No user found with this username/email")
-        except Exception as e:
-            print(f"Error checking user: {e}")
-        
+        username = (request.POST.get('username') or '').strip()
+        password = request.POST.get('password') or ''
+
+        if not username or not password:
+            messages.error(request, 'Please enter both username/email and password.')
+            return render(request, 'users/login.html')
+
         user = authenticate(request, username=username, password=password)
-        
+
+        # Rescue accounts left inactive by earlier unverified-signup flow when password is valid
+        if user is None:
+            candidates = CustomUser.objects.filter(
+                Q(username__iexact=username) | Q(email__iexact=username)
+            )
+            for candidate in candidates:
+                if candidate.check_password(password):
+                    if not candidate.is_active and not candidate.is_email_verified:
+                        candidate.is_active = True
+                        candidate.save(update_fields=['is_active'])
+                        user = authenticate(request, username=username, password=password)
+                    elif not candidate.is_active:
+                        messages.error(
+                            request,
+                            'Your account has been deactivated. Please contact the administrator.',
+                        )
+                        return render(request, 'users/login.html')
+                    break
+
         if user is not None:
-            print(f"User authenticated: {user.username}, Active: {user.is_active}, Email verified: {user.is_email_verified}")
-            
-            # Check if user is active and email is verified
-            if not user.is_active:
-                messages.error(request, 'Your account is not active. Please verify your email.')
-                return render(request, 'users/login.html')
-            elif not user.is_email_verified:
-                messages.error(request, 'Please verify your email before logging in.')
-                return render(request, 'users/login.html')
-            else:
-                login(request, user)
-                messages.success(request, f'Welcome back, {user.username}!')
-                
-                # Handle next parameter for redirect after login
-                next_url = request.POST.get('next') or request.GET.get('next')
-                if next_url:
-                    # Validate the next URL is safe and belongs to our site
-                    if next_url.startswith('/') and not next_url.startswith('//'):
-                        return HttpResponseRedirect(next_url)
-                
-                return redirect('users:dashboard')
-        else:
-            print("Authentication failed")
-            messages.error(request, 'Invalid username/email or password.')
+            login(request, user)
+            messages.success(request, f'Welcome back, {user.username}!')
+
+            redirect_to = request.POST.get('next') or request.GET.get('next')
+            if redirect_to and redirect_to.startswith('/') and not redirect_to.startswith('//'):
+                return HttpResponseRedirect(redirect_to)
+
+            return redirect('users:dashboard')
+
+        messages.error(request, 'Invalid username/email or password.')
 
     return render(request, 'users/login.html')
 
@@ -182,10 +202,8 @@ def dashboard(request):
     """
     Display dashboard based on user role.
     """
-    role = (request.user.role or '').upper()
-    print(f"Dashboard access - User: {request.user.username}, Role: {role}")
-    
-    template_name = f'users/dashboard_{request.user.role.lower()}.html'
+    role = (request.user.role or 'STUDENT').upper()
+    template_name = f'users/dashboard_{role.lower()}.html'
     context = {'user': request.user}
 
     if role == 'HOD':
@@ -241,35 +259,19 @@ def create_faculty(request):
         if form.is_valid():
             user = form.save(commit=False)
             user.role = 'FACULTY'
-            user.is_active = False  # Faculty will activate after email verification
-            user.is_email_verified = False  
+            user.is_active = True
+            user.is_email_verified = False
             user.save()
 
-            # Send verification email
-            try:
-                verify_url = request.build_absolute_uri(
-                    reverse('users:verify_email', args=[str(user.email_verification_token)])
-                )
-
-                subject = "Faculty Account - Verify your email"
-                html_content = render_to_string('users/verify_email.html', {
-                    'username': user.username,
-                    'verify_url': verify_url,
-                })
-                text_content = strip_tags(html_content)
-
-                email = EmailMultiAlternatives(
-                    subject=subject,
-                    body=text_content,
-                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', settings.EMAIL_HOST_USER),
-                    to=[user.email],
-                )
-                email.attach_alternative(html_content, "text/html")
-                email.send()
-
+            sent, err = _send_verification_email(
+                request, user, "Faculty Account - Verify your email"
+            )
+            if sent:
                 messages.success(request, 'Faculty account created. Verification email sent ✅.')
-            except Exception as e:
-                messages.warning(request, f'Faculty created but failed to send email: {e}')
+            elif err:
+                messages.warning(request, f'Faculty account created, but failed to send email: {err}')
+            else:
+                messages.success(request, 'Faculty account created successfully.')
 
             return redirect('users:user_list')
     else:

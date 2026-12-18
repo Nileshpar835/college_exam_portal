@@ -1,3 +1,99 @@
-from django.test import TestCase
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
 
-# Create your tests here.
+User = get_user_model()
+
+
+class AuthFlowTests(TestCase):
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST_USER='your-email@gmail.com',
+        EMAIL_HOST_PASSWORD='your-app-password',
+    )
+    def test_register_and_login_immediately_without_smtp(self):
+        response = self.client.post(
+            reverse('users:register'),
+            {
+                'username': 'student1',
+                'email': 'student1@example.com',
+                'role': 'STUDENT',
+                'department': 'CS',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertRedirects(response, reverse('users:login'))
+
+        user = User.objects.get(username='student1')
+        self.assertTrue(user.is_active)
+
+        # Login with username
+        login_resp = self.client.post(
+            reverse('users:login'),
+            {'username': ' student1 ', 'password': 'StrongPass123!'},
+        )
+        self.assertRedirects(login_resp, reverse('users:dashboard'))
+
+        # Logout and login with email (case-insensitive)
+        self.client.get(reverse('users:logout'))
+        email_login_resp = self.client.post(
+            reverse('users:login'),
+            {'username': 'STUDENT1@EXAMPLE.COM', 'password': 'StrongPass123!'},
+        )
+        self.assertRedirects(email_login_resp, reverse('users:dashboard'))
+
+    def test_login_rescues_existing_unverified_inactive_user(self):
+        User.objects.create_user(
+            username='legacy_user',
+            email='legacy@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+            is_active=False,
+            is_email_verified=False,
+        )
+
+        response = self.client.post(
+            reverse('users:login'),
+            {'username': 'legacy_user', 'password': 'StrongPass123!'},
+        )
+        self.assertRedirects(response, reverse('users:dashboard'))
+
+        user = User.objects.get(username='legacy_user')
+        self.assertTrue(user.is_active)
+
+    def test_login_blocks_deactivated_verified_user(self):
+        User.objects.create_user(
+            username='blocked_user',
+            email='blocked@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+            is_active=False,
+            is_email_verified=True,
+        )
+
+        response = self.client.post(
+            reverse('users:login'),
+            {'username': 'blocked_user', 'password': 'StrongPass123!'},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Your account has been deactivated')
+
+    def test_login_rejects_wrong_password(self):
+        User.objects.create_user(
+            username='valid_user',
+            email='valid@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+            is_active=True,
+        )
+
+        response = self.client.post(
+            reverse('users:login'),
+            {'username': 'valid_user', 'password': 'WrongPassword!'},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Invalid username/email or password.')

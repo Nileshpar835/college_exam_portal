@@ -1,13 +1,15 @@
-from django.contrib.auth.backends import BaseBackend
 from django.contrib.auth import get_user_model
+from django.contrib.auth.backends import BaseBackend
 from django.db.models import Q
 
 User = get_user_model()
 
+
 class EmailOrUsernameModelBackend(BaseBackend):
     """
-    Custom authentication backend that allows users to login with either username or email
+    Custom authentication backend allowing sign-in with username, email, or enrollment number.
     """
+
     def authenticate(self, request, username=None, password=None, **kwargs):
         if not username or password is None:
             return None
@@ -18,12 +20,13 @@ class EmailOrUsernameModelBackend(BaseBackend):
 
         candidates = list(
             User.objects.filter(
-                Q(username__iexact=identifier) | Q(email__iexact=identifier)
+                Q(username__iexact=identifier)
+                | Q(email__iexact=identifier)
+                | Q(enrollment_number__iexact=identifier)
             )
         )
         if not candidates:
-            # Run the default password hasher once to reduce the timing
-            # difference between an existing and a non-existing user
+            # Reduce timing difference between existing and non-existing accounts
             User().set_password(password)
             return None
 
@@ -31,15 +34,11 @@ class EmailOrUsernameModelBackend(BaseBackend):
             if user.check_password(password) and self.user_can_authenticate(user):
                 return user
         return None
-    
+
     def user_can_authenticate(self, user):
-        """
-        Reject users with is_active=False. Custom user models that don't have
-        an `is_active` field are allowed.
-        """
         is_active = getattr(user, 'is_active', None)
         return is_active or is_active is None
-    
+
     def get_user(self, user_id):
         try:
             user = User.objects.get(pk=user_id)

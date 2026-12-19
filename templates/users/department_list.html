@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Departments — College Exam Portal{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">University Structure</span>
+            <h1 class="cep-dash-title">Departments</h1>
+            <p class="cep-dash-sub">Manage academic departments, course catalogs, and member assignments.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'users:department_create' %}" class="btn btn-primary">Add Department</a>
+            <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">Courses</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if departments %}
+    <div class="cep-grid-3">
+        {% for dept in departments %}
+        <article class="cep-card">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="cep-pill cep-pill-neutral">{{ dept.code }}</span>
+                    {% if dept.is_active %}
+                        <span class="cep-pill cep-pill-success">Active</span>
+                    {% else %}
+                        <span class="cep-pill cep-pill-danger">Inactive</span>
+                    {% endif %}
+                </div>
+                <h2 class="h5 mb-2 fw-semibold">{{ dept.name }}</h2>
+                <p class="small text-muted mb-3">{{ dept.description|default:"Academic department." }}</p>
+                <div class="cep-meta-row">
+                    <span>{{ dept.member_count }} members</span>
+                    <span>{{ dept.course_count }} courses</span>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'users:department_edit' dept.id %}" class="btn btn-outline-primary btn-sm flex-fill">Edit</a>
+                <a href="{% url 'users:user_list' %}?dept={{ dept.id }}" class="btn btn-secondary btn-sm flex-fill">Members</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="cep-empty">
+        <p class="mb-2 fw-medium text-dark">No departments created yet.</p>
+        <p class="mb-3">Create your first academic department to organize courses, faculty, and students.</p>
+        <a href="{% url 'users:department_create' %}" class="btn btn-primary btn-sm">Create First Department</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -9,11 +9,13 @@
             <span class="cep-role-pill">Student</span>
             <h1 class="cep-dash-title">Welcome, {{ user.username }}</h1>
             <p class="cep-dash-sub">
-                {% if user.department %}{{ user.department }} Department &middot; {% endif %}Track upcoming quizzes, study materials, and results.
+                {{ user.department_display }}{% if user.semester %} &middot; Semester {{ user.semester }}{% endif %}{% if user.enrollment_number %} &middot; {{ user.enrollment_number }}{% endif %}
             </p>
         </div>
         <div class="cep-dash-actions">
             <a href="{% url 'exams:quiz_list' %}" class="btn btn-primary">Browse Quizzes</a>
+            <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">Courses</a>
+            <a href="{% url 'exams:results' %}" class="btn btn-secondary">All Results</a>
             <a href="{% url 'users:profile' %}" class="btn btn-secondary">My Profile</a>
         </div>
     </header>
@@ -29,6 +31,11 @@
         <div class="cep-kpi-card">
             <div class="cep-kpi-label">Available Quizzes</div>
             <div class="cep-kpi-val">{{ upcoming_quizzes|length }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Enrolled Courses</div>
+            <div class="cep-kpi-val">{{ enrolled_courses|length }}</div>
+            <a href="{% url 'exams:course_list' %}" class="cep-kpi-link">Explore courses &rarr;</a>
         </div>
         <div class="cep-kpi-card">
             <div class="cep-kpi-label">Completed Quizzes</div>

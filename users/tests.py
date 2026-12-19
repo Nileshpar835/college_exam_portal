@@ -1,24 +1,32 @@
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
+
+from users.models import AuditLog, Department
 
 User = get_user_model()
 
 
 class AuthFlowTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
         EMAIL_HOST_USER='your-email@gmail.com',
         EMAIL_HOST_PASSWORD='your-app-password',
     )
-    def test_register_and_login_immediately_without_smtp(self):
+    def test_register_forces_student_role_and_allows_immediate_login(self):
         response = self.client.post(
             reverse('users:register'),
             {
                 'username': 'student1',
                 'email': 'student1@example.com',
-                'role': 'STUDENT',
-                'department': 'CS',
+                'role': 'HOD',  # Must be ignored; public signup is strictly STUDENT
+                'department': 'Computer Science',
+                'enrollment_number': '2026CS001',
+                'semester': 4,
                 'password1': 'StrongPass123!',
                 'password2': 'StrongPass123!',
             },
@@ -27,8 +35,11 @@ class AuthFlowTests(TestCase):
 
         user = User.objects.get(username='student1')
         self.assertTrue(user.is_active)
+        self.assertEqual(user.role, 'STUDENT')
+        self.assertIsNotNone(user.department_ref)
+        self.assertTrue(AuditLog.objects.filter(action='user.registered', actor=user).exists())
 
-        # Login with username and verify dashboard loads
+        # Login with username
         login_resp = self.client.post(
             reverse('users:login'),
             {'username': ' student1 ', 'password': 'StrongPass123!'},
@@ -44,6 +55,14 @@ class AuthFlowTests(TestCase):
             {'username': 'STUDENT1@EXAMPLE.COM', 'password': 'StrongPass123!'},
         )
         self.assertRedirects(email_login_resp, reverse('users:dashboard'))
+
+        # Logout and login with enrollment number
+        self.client.get(reverse('users:logout'))
+        roll_login_resp = self.client.post(
+            reverse('users:login'),
+            {'username': '2026cs001', 'password': 'StrongPass123!'},
+        )
+        self.assertRedirects(roll_login_resp, reverse('users:dashboard'))
 
     def test_login_rescues_existing_unverified_inactive_user(self):
         User.objects.create_user(
@@ -83,7 +102,7 @@ class AuthFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Your account has been deactivated')
 
-    def test_login_rejects_wrong_password(self):
+    def test_login_throttling_after_repeated_failures(self):
         User.objects.create_user(
             username='valid_user',
             email='valid@example.com',
@@ -93,12 +112,71 @@ class AuthFlowTests(TestCase):
             is_active=True,
         )
 
-        response = self.client.post(
+        for _ in range(5):
+            resp = self.client.post(
+                reverse('users:login'),
+                {'username': 'valid_user', 'password': 'WrongPassword!'},
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        throttled = self.client.post(
             reverse('users:login'),
-            {'username': 'valid_user', 'password': 'WrongPassword!'},
+            {'username': 'valid_user', 'password': 'StrongPass123!'},
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Invalid username/email or password.')
+        self.assertContains(throttled, 'Too many failed sign-in attempts')
+
+    def test_toggle_user_status_requires_post_and_logs_audit(self):
+        hod = User.objects.create_user(
+            username='hod_admin',
+            email='hod@example.com',
+            password='StrongPass123!',
+            role='HOD',
+            department='CS',
+            is_active=True,
+        )
+        student = User.objects.create_user(
+            username='stu_target',
+            email='stu@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+            is_active=True,
+        )
+        self.client.force_login(hod)
+
+        get_resp = self.client.get(reverse('users:toggle_user_status', args=[student.id]))
+        self.assertEqual(get_resp.status_code, 405)
+
+        post_resp = self.client.post(reverse('users:toggle_user_status', args=[student.id]))
+        self.assertRedirects(post_resp, reverse('users:user_list'))
+        student.refresh_from_db()
+        self.assertFalse(student.is_active)
+        self.assertTrue(AuditLog.objects.filter(action='user.status_toggled', target_id=str(student.id)).exists())
+
+    def test_department_and_audit_pages_permissions(self):
+        dept = Department.objects.create(code='CSE', name='Computer Science')
+        student = User.objects.create_user(
+            username='stu_perm',
+            email='stuperm@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department_ref=dept,
+        )
+        hod = User.objects.create_user(
+            username='hod_perm',
+            email='hodperm@example.com',
+            password='StrongPass123!',
+            role='HOD',
+            department_ref=dept,
+        )
+
+        self.client.force_login(student)
+        self.assertRedirects(self.client.get(reverse('users:department_list')), reverse('users:access_denied'))
+        self.assertRedirects(self.client.get(reverse('users:audit_logs')), reverse('users:access_denied'))
+
+        self.client.force_login(hod)
+        self.assertEqual(self.client.get(reverse('users:department_list')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('users:audit_logs')).status_code, 200)
 
     def test_landing_page_renders(self):
         response = self.client.get(reverse('users:landing'))
@@ -164,11 +242,18 @@ class AuthFlowTests(TestCase):
 
         for url_name in (
             'users:create_faculty',
+            'users:user_list',
+            'users:department_list',
+            'users:department_create',
+            'users:audit_logs',
             'users:profile',
             'users:edit_profile',
             'users:change_password',
+            'exams:course_list',
+            'exams:course_create',
             'exams:quiz_create',
             'exams:quiz_list',
+            'exams:results',
             'materials:material_upload',
             'materials:material_list',
             'materials:news_create',

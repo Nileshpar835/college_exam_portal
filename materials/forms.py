@@ -1,18 +1,33 @@
 from django import forms
-from .models import StudyMaterial, News
+from exams.models import Course
+from users.models import Department
+from .models import News, StudyMaterial
+
 
 class MaterialForm(forms.ModelForm):
-    # New PDF field (optional)
     file = forms.FileField(
         required=False,
         help_text='Upload a PDF file (max 10 MB).',
-        widget=forms.ClearableFileInput(attrs={'accept': 'application/pdf'})
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'application/pdf'}),
     )
 
     class Meta:
         model = StudyMaterial
-        # Keep existing fields; file_url will be set after upload
-        fields = ['title', 'description', 'file_url', 'external_link', 'subject']
+        fields = ['title', 'course', 'material_type', 'subject', 'description', 'file_url', 'external_link']
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Unit 3 — Binary Search Trees'}),
+            'course': forms.Select(attrs={'class': 'form-select'}),
+            'material_type': forms.Select(attrs={'class': 'form-select'}),
+            'subject': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Data Structures'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'file_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://... (auto-filled when uploading a PDF)'}),
+            'external_link': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://...'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['course'].queryset = Course.objects.filter(is_active=True).select_related('department')
+        self.fields['course'].empty_label = 'General / All Courses'
 
     def clean_file(self):
         f = self.cleaned_data.get('file')
@@ -26,8 +41,20 @@ class MaterialForm(forms.ModelForm):
             raise forms.ValidationError('File too large (max 10 MB).')
         return f
 
+
 class NewsForm(forms.ModelForm):
     class Meta:
         model = News
-        fields = ['title', 'content', 'is_public']
-        fields = ['title', 'content', 'is_public']
+        fields = ['title', 'department', 'content', 'is_public', 'is_pinned']
+        widgets = {
+            'title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Announcement headline'}),
+            'department': forms.Select(attrs={'class': 'form-select'}),
+            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Write the announcement details...'}),
+            'is_public': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'is_pinned': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['department'].queryset = Department.objects.filter(is_active=True)
+        self.fields['department'].empty_label = 'Campus-wide (All Departments)'

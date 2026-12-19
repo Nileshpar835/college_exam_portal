@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Courses — College Exam Portal{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Academic Catalog</span>
+            <h1 class="cep-dash-title">University Courses</h1>
+            <p class="cep-dash-sub">Browse department courses, enrolled students, and linked assessments.</p>
+        </div>
+        <div class="cep-dash-actions">
+            {% if can_manage %}
+                <a href="{% url 'exams:course_create' %}" class="btn btn-primary">Create Course</a>
+            {% endif %}
+            <a href="{% url 'exams:quiz_list' %}" class="btn btn-secondary">All Quizzes</a>
+        </div>
+    </header>
+
+    {% if courses %}
+    <div class="cep-grid-3">
+        {% for course in courses %}
+        <article class="cep-card">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="cep-pill cep-pill-neutral">{{ course.code }}</span>
+                    {% if course.id in enrolled_ids %}
+                        <span class="cep-pill cep-pill-success">Enrolled</span>
+                    {% else %}
+                        <span class="cep-pill cep-pill-neutral">Sem {{ course.semester }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="h6 mb-1 fw-semibold">{{ course.name }}</h2>
+                <p class="small text-muted mb-2">{{ course.department.name }}</p>
+                <div class="cep-meta-row">
+                    <span>{{ course.student_count }} students</span>
+                    <span>{{ course.quiz_count }} quizzes</span>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'exams:course_detail' course.id %}" class="btn btn-outline-primary btn-sm flex-fill">Open Course</a>
+                {% if can_manage %}
+                    <a href="{% url 'exams:course_edit' course.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="cep-empty">
+        <p class="mb-2 fw-medium text-dark">No courses created yet.</p>
+        <p class="mb-3">{% if can_manage %}Add a course to group quizzes, materials, and student enrollments.{% else %}Courses will appear here once your department publishes them.{% endif %}</p>
+        {% if can_manage %}
+            <a href="{% url 'exams:course_create' %}" class="btn btn-primary btn-sm">Create First Course</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

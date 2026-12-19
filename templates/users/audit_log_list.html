@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Audit Logs — College Exam Portal{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Governance &amp; Compliance</span>
+            <h1 class="cep-dash-title">Audit Trail</h1>
+            <p class="cep-dash-sub">Chronological record of account changes, course enrollments, quiz publications, and attempt resets.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'users:user_list' %}" class="btn btn-secondary">Users</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
+        </div>
+    </header>
+
+    <div class="cep-card-flush">
+        <div class="p-3 border-bottom bg-light">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="text" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Search actor, action, or summary...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="action">Action Type</label>
+                    <select id="action" name="action" class="form-select">
+                        <option value="">All Actions</option>
+                        {% for act in distinct_actions %}
+                            <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Summary</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in logs %}
+                    <tr>
+                        <td class="text-muted small">{{ entry.created_at|date:"M d, Y H:i" }}</td>
+                        <td class="fw-medium">{{ entry.actor.username|default:"system" }}</td>
+                        <td><span class="cep-pill cep-pill-neutral">{{ entry.action }}</span></td>
+                        <td>{{ entry.summary }}</td>
+                        <td class="text-muted small">{{ entry.ip_address|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No audit log entries recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div class="d-flex gap-2">
+                {% if page_obj.has_previous %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&action={{ action_filter }}">Previous</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ q }}&action={{ action_filter }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

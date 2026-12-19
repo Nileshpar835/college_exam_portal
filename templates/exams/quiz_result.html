@@ -1,78 +1,88 @@
 {% extends 'base.html' %}
 
+{% block title %}Quiz Result: {{ result.quiz.title }} — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header text-center">
-                    <h3>Quiz Results</h3>
-                </div>
-                <div class="card-body">
-                    <div class="text-center mb-4">
-                        {% if result.passed %}
-                            <div class="alert alert-success">
-                                <h4><i class="fas fa-check-circle"></i> Congratulations! You Passed!</h4>
-                            </div>
-                        {% else %}
-                            <div class="alert alert-danger">
-                                <h4><i class="fas fa-times-circle"></i> Sorry, You Failed</h4>
-                            </div>
-                        {% endif %}
-                    </div>
-                    
-                    <div class="row text-center mb-4">
-                        <div class="col-md-4">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h5>Your Score</h5>
-                                    <h2 class="{% if result.passed %}text-success{% else %}text-danger{% endif %}">
-                                        {{ result.score }}%
-                                    </h2>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h5>Passing Score</h5>
-                                    <h2 class="text-info">{{ result.quiz.passing_score }}%</h2>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h5>Status</h5>
-                                    <h2>
-                                        {% if result.passed %}
-                                            <span class="badge bg-success fs-6">PASSED</span>
-                                        {% else %}
-                                            <span class="badge bg-danger fs-6">FAILED</span>
-                                        {% endif %}
-                                    </h2>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="card bg-light mb-4">
-                        <div class="card-body">
-                            <h5><strong>Quiz:</strong> {{ result.quiz.title }}</h5>
-                            <p><strong>Description:</strong> {{ result.quiz.description }}</p>
-                            <p><strong>Total Questions:</strong> {{ result.quiz.question_set.count }}</p>
-                            <p><strong>Quiz Duration:</strong> {{ result.quiz.duration }} minutes</p>
-                            <p><strong>Completed on:</strong> {{ result.completed_at|date:"F d, Y at g:i A" }}</p>
-                        </div>
-                    </div>
-                    
-                    <div class="text-center">
-                        <a href="{% url 'exams:quiz_list' %}" class="btn btn-primary">Back to Quizzes</a>
-                        <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
-                    </div>
-                </div>
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Exam Result</span>
+            <h1 class="cep-dash-title">{{ result.quiz.title }}</h1>
+            <p class="cep-dash-sub">
+                {{ result.user.username }} &middot; Completed {{ result.completed_at|date:"M d, Y g:i A" }}
+            </p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'exams:results' %}" class="btn btn-secondary">All Results</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-primary">Dashboard</a>
+        </div>
+    </header>
+
+    <section class="cep-kpi-grid">
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Your Score</div>
+            <div class="cep-kpi-val">{{ result.score }}%</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Passing Score</div>
+            <div class="cep-kpi-val">{{ result.quiz.passing_score }}%</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Outcome</div>
+            <div class="mt-1">
+                {% if result.passed %}
+                    <span class="cep-pill cep-pill-success">Passed</span>
+                {% else %}
+                    <span class="cep-pill cep-pill-danger">Failed</span>
+                {% endif %}
             </div>
         </div>
-    </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Submission</div>
+            <div class="fw-medium mt-1">{{ result.get_submission_reason_display }}</div>
+            {% if result.attempt %}
+                <div class="small text-muted">Tab switches: {{ result.attempt.tab_switch_count }}</div>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if show_breakdown and answer_rows %}
+    <section class="cep-card-flush">
+        <div class="cep-card-head">
+            <h3>Question-by-Question Review</h3>
+        </div>
+        <div class="p-4">
+            {% for row in answer_rows %}
+            <div class="cep-question-card">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h4 class="h6 mb-0 fw-semibold">{{ forloop.counter }}. {{ row.question.text }}</h4>
+                    {% if row.is_correct %}
+                        <span class="cep-pill cep-pill-success">+{{ row.marks_awarded }}/{{ row.question.marks }}</span>
+                    {% else %}
+                        <span class="cep-pill cep-pill-danger">0/{{ row.question.marks }}</span>
+                    {% endif %}
+                </div>
+                <div class="row small">
+                    {% for opt_num, opt_text in row.question.option_list %}
+                    <div class="col-md-6 mb-1">
+                        <div class="p-2 rounded border {% if opt_num == row.question.correct_answer %}border-success bg-white{% elif opt_num == row.selected_option and not row.is_correct %}border-danger bg-white{% else %}bg-white{% endif %}">
+                            <strong>{{ opt_num }}.</strong> {{ opt_text }}
+                            {% if opt_num == row.question.correct_answer %}
+                                <span class="cep-pill cep-pill-success ms-1">Correct</span>
+                            {% elif opt_num == row.selected_option %}
+                                <span class="cep-pill cep-pill-danger ms-1">Your pick</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if not row.selected_option %}
+                    <div class="small text-muted mt-1">Not answered.</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

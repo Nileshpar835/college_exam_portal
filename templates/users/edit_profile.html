@@ -1,121 +1,143 @@
 {% extends 'base.html' %}
 
+{% block title %}Edit Profile — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow">
-                <div class="card-header">
-                    <h3>Edit Profile</h3>
-                </div>
-                <div class="card-body">
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">{{ user.get_role_display }}</span>
+            <h1 class="cep-dash-title">Edit Profile</h1>
+            <p class="cep-dash-sub">Keep your academic contact details and profile photo up to date.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'users:profile' %}" class="btn btn-secondary">Back to Profile</a>
+        </div>
+    </header>
+
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Personal Details</h3>
+            </div>
+            <div class="p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="text-center mb-4">
+                        {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" alt="Current Profile Picture"
+                                 class="rounded-circle mb-3" style="width: 112px; height: 112px; object-fit: cover;">
+                            <div>
+                                <button type="submit" form="delete-pic-form" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Remove your profile picture?')">
+                                    Remove Picture
+                                </button>
                             </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <form method="post" enctype="multipart/form-data">
-                        {% csrf_token %}
-                        
-                        <!-- Profile Picture Section -->
-                        <div class="text-center mb-4">
-                            {% if user.profile_picture %}
-                                <img src="{{ user.profile_picture.url }}" alt="Current Profile Picture" 
-                                     class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
-                                <div>
-                                    <a href="{% url 'users:delete_profile_picture' %}" 
-                                       class="btn btn-sm btn-outline-danger"
-                                       onclick="return confirm('Are you sure you want to remove your profile picture?')">
-                                        Remove Picture
-                                    </a>
-                                </div>
-                            {% else %}
-                                <div class="bg-secondary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                                     style="width: 120px; height: 120px;">
-                                    <i class="fas fa-user text-white" style="font-size: 40px;"></i>
-                                </div>
+                        {% else %}
+                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-2"
+                                 style="width: 96px; height: 96px; background: #141314; color: #fcfcfd; font-size: 1.5rem; font-weight: 600;">
+                                {{ user.username|slice:":2"|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
-                                {{ form.first_name }}
-                                {% if form.first_name.errors %}
-                                    <div class="text-danger small">{{ form.first_name.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
-                                {{ form.last_name }}
-                                {% if form.last_name.errors %}
-                                    <div class="text-danger small">{{ form.last_name.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
-                            {{ form.email }}
-                            {% if form.email.errors %}
-                                <div class="text-danger small">{{ form.email.errors.0 }}</div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
-                                {{ form.department }}
-                                {% if form.department.errors %}
-                                    <div class="text-danger small">{{ form.department.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.phone_number.id_for_label }}" class="form-label">Phone Number</label>
-                                {{ form.phone_number }}
-                                {% if form.phone_number.errors %}
-                                    <div class="text-danger small">{{ form.phone_number.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ form.address.id_for_label }}" class="form-label">Address</label>
-                            {{ form.address }}
-                            {% if form.address.errors %}
-                                <div class="text-danger small">{{ form.address.errors.0 }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
+                            {{ form.department }}
+                            {% if form.department.errors %}
+                                <div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ form.bio.id_for_label }}" class="form-label">Bio</label>
-                            {{ form.bio }}
-                            {% if form.bio.errors %}
-                                <div class="text-danger small">{{ form.bio.errors.0 }}</div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.phone_number.id_for_label }}" class="form-label">Phone Number</label>
+                            {{ form.phone_number }}
+                            {% if form.phone_number.errors %}
+                                <div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ form.profile_picture.id_for_label }}" class="form-label">Profile Picture</label>
-                            {{ form.profile_picture }}
-                            {% if form.profile_picture.errors %}
-                                <div class="text-danger small">{{ form.profile_picture.errors.0 }}</div>
-                            {% endif %}
-                            <div class="form-text">Choose a new profile picture (JPG, PNG, etc.)</div>
-                        </div>
-                        
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">Save Changes</button>
-                            <a href="{% url 'users:profile' %}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
-                </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.address.id_for_label }}" class="form-label">Address</label>
+                        {{ form.address }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.bio.id_for_label }}" class="form-label">Bio</label>
+                        {{ form.bio }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.profile_picture.id_for_label }}" class="form-label">Profile Picture</label>
+                        {{ form.profile_picture }}
+                        <div class="form-text">Choose a JPG or PNG image.</div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 pt-2">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <a href="{% url 'users:profile' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+
+                <form id="delete-pic-form" method="post" action="{% url 'users:delete_profile_picture' %}" class="d-none">
+                    {% csrf_token %}
+                </form>
             </div>
         </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>Account Summary</h3>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">&bull;</span><span><strong>Username:</strong> {{ user.username }}</span></li>
+                    <li><span class="cep-check-dot">&bull;</span><span><strong>Department:</strong> {{ user.department_display }}</span></li>
+                    {% if user.enrollment_number %}
+                    <li><span class="cep-check-dot">&bull;</span><span><strong>Enrollment:</strong> {{ user.enrollment_number }}</span></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <div class="cep-aside-card">
+                <h3>Security</h3>
+                <p>Update your account password anytime.</p>
+                <a href="{% url 'users:change_password' %}" class="btn btn-outline-primary btn-sm">Change Password</a>
+            </div>
+        </aside>
     </div>
 </div>
 {% endblock %}

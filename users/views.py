@@ -1,58 +1,65 @@
-from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.contrib.auth import login, logout, authenticate, update_session_auth_hash
-from django.contrib.auth.decorators import login_required
-from django.urls import reverse
-from django.conf import settings
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponseRedirect, JsonResponse
-from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
-
-from django.core.mail import EmailMultiAlternatives
-from django.db.models import Count, Q
-from django.template.loader import render_to_string
-from django.utils.html import strip_tags
-
-from .forms import CustomUserCreationForm, UserProfileForm, CustomPasswordChangeForm
-from .models import CustomUser
-from exams.models import Result, Quiz
-from materials.models import News
-
 import logging
+import re
 import threading
-import uuid
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.core.mail import EmailMultiAlternatives
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+from django.http import HttpResponseRedirect, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.html import strip_tags
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST
+
+from exams.models import Course, Enrollment, Quiz, Result
+from materials.models import News, StudyMaterial
+
+from .forms import (
+    AdminUserEditForm,
+    CustomPasswordChangeForm,
+    DepartmentForm,
+    FacultyCreationForm,
+    StudentRegistrationForm,
+    UserProfileForm,
+)
+from .models import AuditLog, CustomUser, Department
+from .utils import (
+    clear_login_throttle,
+    is_hod_or_admin,
+    is_login_throttled,
+    log_audit,
+    record_failed_login,
+)
 
 logger = logging.getLogger(__name__)
 
 
-
 def home(request):
-    """
-    Redirect users to dashboard if authenticated, otherwise to login.
-    """
+    """Redirect authenticated users to dashboard, otherwise to login."""
     if request.user.is_authenticated:
         return redirect('users:dashboard')
     return redirect('users:login')
 
 
 def landing(request):
-    """
-    Render the public SaaS-style landing page for College Exam Portal.
-    """
+    """Render the public landing page for College Exam Portal."""
     return render(request, 'users/landing.html')
 
 
 @never_cache
 @require_http_methods(["GET", "HEAD"])
 def ping(request):
-    """
-    Lightweight health/uptime endpoint for UptimeRobot keep-alive checks.
-    """
+    """Lightweight health/uptime endpoint for UptimeRobot keep-alive checks."""
     return JsonResponse({"status": "ok"})
 
+
 def _is_smtp_configured():
-    """Return True when an email backend is usable without placeholder SMTP credentials."""
     backend = getattr(settings, 'EMAIL_BACKEND', '')
     if 'smtp' not in backend.lower():
         return True
@@ -67,7 +74,6 @@ def _is_smtp_configured():
 
 
 def _send_email_async(email):
-    """Deliver verification email off the request thread so SMTP latency never blocks signup."""
     try:
         email.send(fail_silently=True)
     except Exception:
@@ -75,7 +81,6 @@ def _send_email_async(email):
 
 
 def _send_verification_email(request, user, subject):
-    """Send verification email if configured; returns (sent: bool, error: Exception | None)."""
     if not _is_smtp_configured():
         return False, None
 
@@ -83,10 +88,10 @@ def _send_verification_email(request, user, subject):
         verify_url = request.build_absolute_uri(
             reverse('users:verify_email', args=[str(user.email_verification_token)])
         )
-        html_content = render_to_string('users/verify_email.html', {
-            'username': user.username,
-            'verify_url': verify_url,
-        })
+        html_content = render_to_string(
+            'users/verify_email.html',
+            {'username': user.username, 'verify_url': verify_url},
+        )
         text_content = strip_tags(html_content)
 
         email = EmailMultiAlternatives(
@@ -107,17 +112,50 @@ def _send_verification_email(request, user, subject):
         return False, exc
 
 
+def _resolve_or_create_department(dept_ref, dept_text):
+    """Return a Department instance from either selection or typed name."""
+    if dept_ref:
+        return dept_ref
+    clean_name = (dept_text or '').strip()
+    if not clean_name:
+        return None
+    existing = Department.objects.filter(name__iexact=clean_name).first()
+    if existing:
+        return existing
+    base = re.sub(r'[^A-Z0-9]+', '', clean_name.upper())[:12] or 'DEPT'
+    code = base
+    suffix = 1
+    while Department.objects.filter(code=code).exists():
+        code = f"{base[:10]}{suffix}"
+        suffix += 1
+    return Department.objects.create(code=code, name=clean_name)
+
+
 def register(request):
-    """
-    Handle user registration and allow immediate login.
-    """
+    """Public student self-registration (strictly scoped to STUDENT role)."""
     if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
+        form = StudentRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
-            # Keep newly registered users active so failed/unconfigured SMTP never blocks login
+            user.role = 'STUDENT'
             user.is_active = True
+            dept = _resolve_or_create_department(
+                form.cleaned_data.get('department_ref'),
+                form.cleaned_data.get('department'),
+            )
+            if dept:
+                user.department_ref = dept
+                user.department = dept.name
             user.save()
+
+            log_audit(
+                request,
+                action='user.registered',
+                target_type='CustomUser',
+                target_id=user.id,
+                summary=f"Student '{user.username}' registered ({user.department_display}).",
+                actor=user,
+            )
 
             sent, _ = _send_verification_email(
                 request, user, "Verify your email - College Exam Portal"
@@ -125,22 +163,20 @@ def register(request):
             if sent:
                 messages.success(
                     request,
-                    'Registration successful 🎉. You can now log in. A verification link has also been sent to your email.',
+                    'Registration successful 🎉. You can now sign in. A verification link has also been sent to your email.',
                 )
             else:
-                messages.success(request, 'Registration successful 🎉. You can now log in.')
+                messages.success(request, 'Registration successful 🎉. You can now sign in.')
 
             return redirect('users:login')
     else:
-        form = CustomUserCreationForm()
+        form = StudentRegistrationForm()
 
     return render(request, 'users/register.html', {'form': form})
 
 
 def login_view(request):
-    """
-    Handle user login with username or email.
-    """
+    """Handle user sign-in with username, email, or enrollment number and brute-force throttling."""
     next_url = request.GET.get('next')
     if request.method == 'GET' and next_url and not request.user.is_authenticated:
         messages.error(request, 'You must be logged in to access that page.')
@@ -153,12 +189,21 @@ def login_view(request):
             messages.error(request, 'Please enter both username/email and password.')
             return render(request, 'users/login.html')
 
+        if is_login_throttled(request, username):
+            messages.error(
+                request,
+                'Too many failed sign-in attempts. Please wait 5 minutes before trying again.',
+            )
+            return render(request, 'users/login.html')
+
         user = authenticate(request, username=username, password=password)
 
-        # Rescue accounts left inactive by earlier unverified-signup flow when password is valid
+        # Rescue legacy unverified inactive accounts if credentials are valid
         if user is None:
             candidates = CustomUser.objects.filter(
-                Q(username__iexact=username) | Q(email__iexact=username)
+                Q(username__iexact=username)
+                | Q(email__iexact=username)
+                | Q(enrollment_number__iexact=username)
             )
             for candidate in candidates:
                 if candidate.check_password(password):
@@ -175,6 +220,7 @@ def login_view(request):
                     break
 
         if user is not None:
+            clear_login_throttle(request, username)
             login(request, user)
             messages.success(request, f'Welcome back, {user.username}!')
 
@@ -184,88 +230,106 @@ def login_view(request):
 
             return redirect('users:dashboard')
 
+        record_failed_login(request, username)
         messages.error(request, 'Invalid username/email or password.')
 
     return render(request, 'users/login.html')
 
 
 def logout_view(request):
-    """
-    Logout user and redirect to login page.
-    """
+    """Logout user and redirect to login page."""
     logout(request)
     return redirect('users:login')
 
 
 def verify_email(request, token):
-    """
-    Verify user's email using token.
-    """
+    """Verify user's email using verification token."""
     try:
         user = CustomUser.objects.get(email_verification_token=token)
         user.is_email_verified = True
         user.is_active = True
-        user.save()
-        messages.success(request, 'Email verified successfully. You can now login.')
+        user.save(update_fields=['is_email_verified', 'is_active'])
+        messages.success(request, 'Email verified successfully. You can now sign in.')
     except CustomUser.DoesNotExist:
         messages.error(request, 'Invalid verification link.')
     return redirect('users:login')
 
+
 def access_denied(request):
-    """
-    Safe page for unauthorized access attempts.
-    """
-    # Add context for better user experience
+    """Safe page for unauthorized access attempts."""
     context = {
         'message': 'You do not have permission to access this page.',
         'redirect_url': reverse('users:login'),
-        'redirect_text': 'Go to Login'
+        'redirect_text': 'Go to Login',
     }
-    
-    # If user is authenticated but doesn't have permission
     if request.user.is_authenticated:
         context.update({
             'message': 'You do not have sufficient permissions to access this page.',
             'redirect_url': reverse('users:dashboard'),
-            'redirect_text': 'Go to Dashboard'
+            'redirect_text': 'Go to Dashboard',
         })
-    
     return render(request, 'users/access_denied.html', context)
+
 
 @login_required
 def dashboard(request):
-    """
-    Display dashboard based on user role.
-    """
-    role = (request.user.role or 'STUDENT').upper()
+    """Display role-based dashboard for Student, Faculty, or HOD / Super Admin."""
+    if request.user.is_superuser and request.user.role != 'HOD':
+        role = 'HOD'
+    else:
+        role = (request.user.role or 'STUDENT').upper()
     template_name = f'users/dashboard_{role.lower()}.html'
     context = {'user': request.user}
 
     if role == 'HOD':
-        role_counts = dict(
-            CustomUser.objects.values_list('role').annotate(total=Count('id'))
-        )
+        user_qs = CustomUser.objects.all()
+        if not request.user.is_superuser and request.user.department_ref_id:
+            user_qs = user_qs.filter(
+                Q(department_ref=request.user.department_ref)
+                | Q(department__iexact=request.user.department_ref.name)
+            )
+        role_counts = dict(user_qs.values_list('role').annotate(total=Count('id')))
         context.update({
             'faculty_count': role_counts.get('FACULTY', 0),
             'student_count': role_counts.get('STUDENT', 0),
             'quiz_count': Quiz.objects.count(),
+            'course_count': Course.objects.filter(is_active=True).count(),
+            'department_count': Department.objects.filter(is_active=True).count(),
             'recent_results': Result.objects.select_related('user', 'quiz').order_by('-completed_at')[:10],
-            'announcements': News.objects.order_by('-created_at')[:10],
+            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
+            'recent_logs': AuditLog.objects.select_related('actor')[:6],
         })
     elif role == 'FACULTY':
-        from materials.models import StudyMaterial
         context.update({
-            'created_quizzes': request.user.created_quizzes.annotate(question_count=Count('question')).order_by('-created_at')[:10],
-            'student_results': Result.objects.filter(quiz__creator=request.user).select_related('user', 'quiz').order_by('-completed_at')[:20],
-            'materials': StudyMaterial.objects.filter(uploaded_by=request.user).order_by('-created_at')[:10],
-            'announcements': News.objects.order_by('-created_at')[:10],
+            'created_quizzes': (
+                request.user.created_quizzes
+                .select_related('course')
+                .annotate(question_count=Count('question'))
+                .order_by('-created_at')[:10]
+            ),
+            'teaching_courses': request.user.teaching_courses.select_related('department').filter(is_active=True)[:6],
+            'student_results': (
+                Result.objects.filter(quiz__creator=request.user)
+                .select_related('user', 'quiz')
+                .order_by('-completed_at')[:20]
+            ),
+            'materials': StudyMaterial.objects.filter(uploaded_by=request.user).select_related('course').order_by('-created_at')[:10],
+            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
         })
-    elif role == 'STUDENT':
-        from materials.models import StudyMaterial
-
-        upcoming_quizzes = list(
-            Quiz.objects.annotate(question_count=Count('question')).order_by('-created_at')[:10]
+    else:
+        enrolled_course_ids = list(
+            Enrollment.objects.filter(student=request.user, is_active=True).values_list('course_id', flat=True)
         )
+        quiz_qs = (
+            Quiz.objects.filter(is_published=True)
+            .select_related('course')
+            .annotate(question_count=Count('question'))
+            .order_by('-created_at')
+        )
+        if enrolled_course_ids:
+            quiz_qs = quiz_qs.filter(Q(course_id__in=enrolled_course_ids) | Q(course__isnull=True))
+
+        upcoming_quizzes = list(quiz_qs[:10])
         results_by_quiz = {
             r.quiz_id: r
             for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes)
@@ -275,39 +339,61 @@ def dashboard(request):
 
         context.update({
             'upcoming_quizzes': upcoming_quizzes,
-            'materials': StudyMaterial.objects.order_by('-created_at')[:10],
+            'enrolled_courses': (
+                Enrollment.objects.filter(student=request.user, is_active=True)
+                .select_related('course', 'course__department')[:6]
+            ),
+            'materials': StudyMaterial.objects.select_related('course').order_by('-created_at')[:10],
             'user_results': Result.objects.filter(user=request.user).select_related('quiz').order_by('-completed_at')[:10],
-            'announcements': News.objects.order_by('-created_at')[:10],
+            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
         })
 
     return render(request, template_name, context)
 
 
-
-# new view for HOD to create faculty
 @login_required
 def create_faculty(request):
-    """
-    Allow HOD to create a Faculty account with email verification.
-    """
-    if request.user.role != 'HOD':
+    """Allow HOD or Super Admin to provision a Faculty account."""
+    if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized')
         return redirect('users:access_denied')
-    
+
+    initial = {}
+    if request.user.department_ref_id:
+        initial['department_ref'] = request.user.department_ref_id
+        initial['department'] = request.user.department_ref.name
+    elif request.user.department:
+        initial['department'] = request.user.department
+
     if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
+        form = FacultyCreationForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
             user.role = 'FACULTY'
             user.is_active = True
             user.is_email_verified = False
+            dept = _resolve_or_create_department(
+                form.cleaned_data.get('department_ref'),
+                form.cleaned_data.get('department'),
+            )
+            if dept:
+                user.department_ref = dept
+                user.department = dept.name
             user.save()
+
+            log_audit(
+                request,
+                action='user.faculty_created',
+                target_type='CustomUser',
+                target_id=user.id,
+                summary=f"Created faculty account '{user.username}' ({user.department_display}).",
+            )
 
             sent, err = _send_verification_email(
                 request, user, "Faculty Account - Verify your email"
             )
             if sent:
-                messages.success(request, 'Faculty account created. Verification email sent ✅.')
+                messages.success(request, 'Faculty account created. Verification email sent.')
             elif err:
                 messages.warning(request, f'Faculty account created, but failed to send email: {err}')
             else:
@@ -315,169 +401,330 @@ def create_faculty(request):
 
             return redirect('users:user_list')
     else:
-        form = CustomUserCreationForm(initial={'role': 'FACULTY'})
+        form = FacultyCreationForm(initial=initial)
 
     return render(request, 'users/create_faculty.html', {'form': form})
 
 
-
 @login_required
 def edit_user(request, user_id):
-    """
-    Allow HOD to edit faculty and student details.
-    """
-    if request.user.role != 'HOD':
+    """Allow HOD or Super Admin to edit faculty and student details cleanly with form validation."""
+    if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
-    
+
     user_to_edit = get_object_or_404(CustomUser, id=user_id)
-    
-    # Prevent HOD from editing other HODs
-    if user_to_edit.role == 'HOD':
-        messages.error(request, 'Cannot edit HOD accounts.')
+
+    if user_to_edit.role == 'HOD' and not request.user.is_superuser:
+        messages.error(request, 'Only a Super Admin can edit HOD accounts.')
         return redirect('users:user_list')
-    
+
     if request.method == 'POST':
-        # Update user details
-        user_to_edit.username = request.POST.get('username')
-        user_to_edit.email = request.POST.get('email')
-        user_to_edit.first_name = request.POST.get('first_name', '')
-        user_to_edit.last_name = request.POST.get('last_name', '')
-        user_to_edit.department = request.POST.get('department')
-        
-        # Only allow role change between FACULTY and STUDENT
-        new_role = request.POST.get('role')
-        if new_role in ['FACULTY', 'STUDENT']:
-            user_to_edit.role = new_role
-        
-        try:
-            user_to_edit.save()
-            messages.success(request, f'User "{user_to_edit.username}" updated successfully.')
+        form = AdminUserEditForm(
+            request.POST,
+            instance=user_to_edit,
+            allow_hod_role=request.user.is_superuser,
+        )
+        if form.is_valid():
+            updated = form.save(commit=False)
+            dept = _resolve_or_create_department(
+                form.cleaned_data.get('department_ref'),
+                form.cleaned_data.get('department'),
+            )
+            if dept:
+                updated.department_ref = dept
+                updated.department = dept.name
+            updated.save()
+            log_audit(
+                request,
+                action='user.updated',
+                target_type='CustomUser',
+                target_id=updated.id,
+                summary=f"Updated account '{updated.username}' (role={updated.role}).",
+            )
+            messages.success(request, f'User "{updated.username}" updated successfully.')
             return redirect('users:user_list')
-        except Exception as e:
-            messages.error(request, f'Error updating user: {str(e)}')
-    
-    context = {
-        'user_to_edit': user_to_edit,
-    }
-    return render(request, 'users/edit_user.html', context)
+    else:
+        form = AdminUserEditForm(
+            instance=user_to_edit,
+            allow_hod_role=request.user.is_superuser,
+        )
+
+    return render(
+        request,
+        'users/edit_user.html',
+        {'user_to_edit': user_to_edit, 'form': form},
+    )
+
 
 @login_required
 def delete_user(request, user_id):
-    """
-    Allow HOD to delete faculty and student accounts.
-    """
-    if request.user.role != 'HOD':
+    """Allow HOD or Super Admin to delete faculty and student accounts."""
+    if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
-    
+
     user_to_delete = get_object_or_404(CustomUser, id=user_id)
-    
-    # Prevent HOD from deleting other HODs or themselves
-    if user_to_delete.role == 'HOD' or user_to_delete == request.user:
-        messages.error(request, 'Cannot delete HOD accounts.')
+
+    if (user_to_delete.role == 'HOD' and not request.user.is_superuser) or user_to_delete == request.user:
+        messages.error(request, 'Cannot delete this account.')
         return redirect('users:user_list')
-    
+
     if request.method == 'POST':
         username = user_to_delete.username
         user_role = user_to_delete.get_role_display()
+        deleted_id = user_to_delete.id
         user_to_delete.delete()
+        log_audit(
+            request,
+            action='user.deleted',
+            target_type='CustomUser',
+            target_id=deleted_id,
+            summary=f"Deleted {user_role} '{username}'.",
+        )
         messages.success(request, f'{user_role} "{username}" has been deleted successfully.')
         return redirect('users:user_list')
-    
-    context = {
-        'user_to_delete': user_to_delete,
-    }
-    return render(request, 'users/delete_user.html', context)
+
+    return render(request, 'users/delete_user.html', {'user_to_delete': user_to_delete})
+
 
 @login_required
+@require_POST
 def toggle_user_status(request, user_id):
-    """
-    Allow HOD to activate/deactivate user accounts.
-    """
-    if request.user.role != 'HOD':
+    """Allow HOD or Super Admin to activate/deactivate user accounts via POST."""
+    if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
-    
+
     user_to_toggle = get_object_or_404(CustomUser, id=user_id)
-    
-    # Prevent HOD from deactivating other HODs
-    if user_to_toggle.role == 'HOD':
-        messages.error(request, 'Cannot modify HOD account status.')
+
+    if (user_to_toggle.role == 'HOD' and not request.user.is_superuser) or user_to_toggle == request.user:
+        messages.error(request, 'Cannot modify this account status.')
         return redirect('users:user_list')
-    
+
     user_to_toggle.is_active = not user_to_toggle.is_active
-    user_to_toggle.save()
-    
+    user_to_toggle.save(update_fields=['is_active'])
+
     status = "activated" if user_to_toggle.is_active else "deactivated"
+    log_audit(
+        request,
+        action='user.status_toggled',
+        target_type='CustomUser',
+        target_id=user_to_toggle.id,
+        summary=f"{status.capitalize()} user '{user_to_toggle.username}'.",
+        metadata={'is_active': user_to_toggle.is_active},
+    )
     messages.success(request, f'User "{user_to_toggle.username}" has been {status}.')
-    
     return redirect('users:user_list')
-
-
-
 
 
 @login_required
 def user_list(request):
-    """
-    View for HOD to see lists of students and faculty.
-    """
-    if request.user.role != 'HOD':
+    """Paginated, filterable directory of campus users for HOD and Super Admin."""
+    if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
-    
-    faculty_list = CustomUser.objects.filter(role='FACULTY').order_by('username')
-    student_list = CustomUser.objects.filter(role='STUDENT').order_by('username')
-    
+
+    qs = CustomUser.objects.select_related('department_ref').order_by('role', 'username')
+    if not request.user.is_superuser:
+        qs = qs.exclude(role='HOD')
+
+    query = (request.GET.get('q') or '').strip()
+    role_filter = (request.GET.get('role') or '').strip().upper()
+    dept_filter = (request.GET.get('dept') or '').strip()
+    status_filter = (request.GET.get('status') or '').strip().lower()
+
+    if query:
+        qs = qs.filter(
+            Q(username__icontains=query)
+            | Q(email__icontains=query)
+            | Q(first_name__icontains=query)
+            | Q(last_name__icontains=query)
+            | Q(enrollment_number__icontains=query)
+        )
+    if role_filter in ('FACULTY', 'STUDENT', 'HOD'):
+        qs = qs.filter(role=role_filter)
+    if dept_filter.isdigit():
+        qs = qs.filter(department_ref_id=int(dept_filter))
+    if status_filter == 'active':
+        qs = qs.filter(is_active=True)
+    elif status_filter == 'inactive':
+        qs = qs.filter(is_active=False)
+
+    paginator = Paginator(qs, 20)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    role_counts = dict(
+        CustomUser.objects.exclude(role='HOD')
+        .values_list('role')
+        .annotate(total=Count('id'))
+    )
+
     context = {
-        'faculty_list': faculty_list,
-        'student_list': student_list,
+        'page_obj': page_obj,
+        'users_list': page_obj.object_list,
+        'departments': Department.objects.filter(is_active=True),
+        'faculty_count': role_counts.get('FACULTY', 0),
+        'student_count': role_counts.get('STUDENT', 0),
+        'q': query,
+        'role_filter': role_filter,
+        'dept_filter': dept_filter,
+        'status_filter': status_filter,
     }
-    
     return render(request, 'users/user_list.html', context)
+
+
+@login_required
+def department_list(request):
+    """List university departments with member and course counts."""
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Unauthorized access.')
+        return redirect('users:access_denied')
+
+    departments = Department.objects.annotate(
+        member_count=Count('members', distinct=True),
+        course_count=Count('courses', distinct=True),
+    ).order_by('code')
+    return render(request, 'users/department_list.html', {'departments': departments})
+
+
+@login_required
+def department_create(request):
+    """Create a new university department."""
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Unauthorized access.')
+        return redirect('users:access_denied')
+
+    if request.method == 'POST':
+        form = DepartmentForm(request.POST)
+        if form.is_valid():
+            dept = form.save()
+            log_audit(
+                request,
+                action='department.created',
+                target_type='Department',
+                target_id=dept.id,
+                summary=f"Created department {dept.code} — {dept.name}.",
+            )
+            messages.success(request, f'Department "{dept.name}" created.')
+            return redirect('users:department_list')
+    else:
+        form = DepartmentForm()
+    return render(request, 'users/department_form.html', {'form': form, 'is_edit': False})
+
+
+@login_required
+def department_edit(request, dept_id):
+    """Edit an existing university department."""
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Unauthorized access.')
+        return redirect('users:access_denied')
+
+    dept = get_object_or_404(Department, pk=dept_id)
+    if request.method == 'POST':
+        form = DepartmentForm(request.POST, instance=dept)
+        if form.is_valid():
+            dept = form.save()
+            log_audit(
+                request,
+                action='department.updated',
+                target_type='Department',
+                target_id=dept.id,
+                summary=f"Updated department {dept.code} — {dept.name}.",
+            )
+            messages.success(request, f'Department "{dept.name}" updated.')
+            return redirect('users:department_list')
+    else:
+        form = DepartmentForm(instance=dept)
+    return render(request, 'users/department_form.html', {'form': form, 'department': dept, 'is_edit': True})
+
+
+@login_required
+def audit_log_list(request):
+    """View system audit trail (HOD and Super Admin)."""
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Unauthorized access.')
+        return redirect('users:access_denied')
+
+    logs = AuditLog.objects.select_related('actor')
+    action_filter = (request.GET.get('action') or '').strip()
+    query = (request.GET.get('q') or '').strip()
+    if action_filter:
+        logs = logs.filter(action=action_filter)
+    if query:
+        logs = logs.filter(
+            Q(summary__icontains=query)
+            | Q(actor__username__icontains=query)
+            | Q(action__icontains=query)
+        )
+
+    paginator = Paginator(logs, 30)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    distinct_actions = AuditLog.objects.values_list('action', flat=True).distinct().order_by('action')
+
+    return render(
+        request,
+        'users/audit_log_list.html',
+        {
+            'page_obj': page_obj,
+            'logs': page_obj.object_list,
+            'distinct_actions': distinct_actions,
+            'action_filter': action_filter,
+            'q': query,
+        },
+    )
+
 
 @login_required
 def profile(request):
-    """Display user profile"""
+    """Display user profile."""
     return render(request, 'users/profile.html', {'user': request.user})
+
 
 @login_required
 def edit_profile(request):
-    """Allow users to edit their profile"""
+    """Allow users to edit their profile."""
     if request.method == 'POST':
         form = UserProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Profile updated successfully! 🎉')
+            messages.success(request, 'Profile updated successfully!')
             return redirect('users:profile')
     else:
         form = UserProfileForm(instance=request.user)
-    
+
     return render(request, 'users/edit_profile.html', {'form': form})
+
 
 @login_required
 def change_password(request):
-    """Allow users to change their password"""
+    """Allow users to change their password."""
     if request.method == 'POST':
         form = CustomPasswordChangeForm(user=request.user, data=request.POST)
         if form.is_valid():
             user = form.save()
-            update_session_auth_hash(request, user)  # Keep user logged in
-            messages.success(request, 'Password changed successfully! 🔒')
+            update_session_auth_hash(request, user)
+            log_audit(
+                request,
+                action='user.password_changed',
+                target_type='CustomUser',
+                target_id=user.id,
+                summary=f"User '{user.username}' changed password.",
+            )
+            messages.success(request, 'Password changed successfully!')
             return redirect('users:profile')
     else:
         form = CustomPasswordChangeForm(user=request.user)
-    
+
     return render(request, 'users/change_password.html', {'form': form})
 
+
 @login_required
+@require_POST
 def delete_profile_picture(request):
-    """Allow users to delete their profile picture"""
-    if request.method == 'POST':
-        if request.user.profile_picture:
-            request.user.profile_picture.delete()
-            request.user.save()
-            messages.success(request, 'Profile picture removed successfully.')
-        return redirect('users:edit_profile')
-    return redirect('users:profile')
+    """Allow users to delete their profile picture via POST."""
+    if request.user.profile_picture:
+        request.user.profile_picture.delete()
+        request.user.save(update_fields=['profile_picture'])
+        messages.success(request, 'Profile picture removed successfully.')
+    return redirect('users:edit_profile')

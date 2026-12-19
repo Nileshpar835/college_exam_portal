@@ -1,137 +1,152 @@
 {% extends 'base.html' %}
 
+{% block title %}User Directory — College Exam Portal{% endblock %}
+
 {% block content %}
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1>Users Management</h1>
-                <div>
-                    <a href="{% url 'users:create_faculty' %}" class="btn btn-success">Create Faculty</a>
-                    <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">HOD Administration</span>
+            <h1 class="cep-dash-title">Campus User Directory</h1>
+            <p class="cep-dash-sub">Search, filter, edit, and manage faculty and student accounts across departments.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'users:create_faculty' %}" class="btn btn-primary">Create Faculty</a>
+            <a href="{% url 'users:department_list' %}" class="btn btn-secondary">Departments</a>
+            <a href="{% url 'users:audit_logs' %}" class="btn btn-secondary">Audit Logs</a>
+        </div>
+    </header>
+
+    <section class="cep-kpi-grid">
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Faculty Members</div>
+            <div class="cep-kpi-val">{{ faculty_count|default:0 }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Students</div>
+            <div class="cep-kpi-val">{{ student_count|default:0 }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Matching Results</div>
+            <div class="cep-kpi-val">{{ page_obj.paginator.count }}</div>
+        </div>
+    </section>
+
+    <div class="cep-card-flush">
+        <div class="p-3 border-bottom bg-light">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="text" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Username, email, name, roll no...">
                 </div>
+                <div class="col-sm-4 col-md-2">
+                    <label class="form-label small mb-1" for="role">Role</label>
+                    <select id="role" name="role" class="form-select">
+                        <option value="">All Roles</option>
+                        <option value="FACULTY" {% if role_filter == 'FACULTY' %}selected{% endif %}>Faculty</option>
+                        <option value="STUDENT" {% if role_filter == 'STUDENT' %}selected{% endif %}>Student</option>
+                    </select>
+                </div>
+                <div class="col-sm-4 col-md-3">
+                    <label class="form-label small mb-1" for="dept">Department</label>
+                    <select id="dept" name="dept" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for d in departments %}
+                            <option value="{{ d.id }}" {% if dept_filter == d.id|stringformat:'s' %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4 col-md-2">
+                    <label class="form-label small mb-1" for="status">Status</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">All</option>
+                        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                    </select>
+                </div>
+                <div class="col-md-1 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        {% if messages %}
+        <div class="p-3 pb-0">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Enrollment</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users_list %}
+                    <tr>
+                        <td>
+                            <div class="fw-medium">{{ u.username }}</div>
+                            <div class="small text-muted">{{ u.email }}</div>
+                        </td>
+                        <td><span class="cep-pill cep-pill-neutral">{{ u.get_role_display }}</span></td>
+                        <td>{{ u.department_display }}</td>
+                        <td class="text-muted">{{ u.enrollment_number|default:"—" }}</td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="cep-pill cep-pill-success">Active</span>
+                            {% else %}
+                                <span class="cep-pill cep-pill-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">{{ u.date_joined|date:"M d, Y" }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                <a href="{% url 'users:edit_user' u.id %}" class="btn btn-outline-primary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'users:toggle_user_status' u.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-secondary btn-sm">
+                                        {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                                <a href="{% url 'users:delete_user' u.id %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No matching users found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div class="d-flex gap-2">
+                {% if page_obj.has_previous %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&role={{ role_filter }}&dept={{ dept_filter }}&status={{ status_filter }}">Previous</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ q }}&role={{ role_filter }}&dept={{ dept_filter }}&status={{ status_filter }}">Next</a>
+                {% endif %}
             </div>
         </div>
-    </div>
-    
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h4>Faculty Members ({{ faculty_list.count }})</h4>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Username</th>
-                                    <th>Email</th>
-                                    <th>Department</th>
-                                    <th>Status</th>
-                                    <th>Joined</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for faculty in faculty_list %}
-                                <tr>
-                                    <td>{{ faculty.username }}</td>
-                                    <td>{{ faculty.email }}</td>
-                                    <td>{{ faculty.department|default:"N/A" }}</td>
-                                    <td>
-                                        {% if faculty.is_active %}
-                                            <span class="badge bg-success">Active</span>
-                                        {% else %}
-                                            <span class="badge bg-danger">Inactive</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ faculty.date_joined|date:"M d, Y" }}</td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <a href="{% url 'users:edit_user' faculty.id %}" class="btn btn-outline-primary btn-sm" title="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <a href="{% url 'users:toggle_user_status' faculty.id %}" class="btn btn-outline-warning btn-sm" 
-                                               onclick="return confirm('Are you sure you want to {% if faculty.is_active %}deactivate{% else %}activate{% endif %} this user?')" title="{% if faculty.is_active %}Deactivate{% else %}Activate{% endif %}">
-                                                <i class="fas fa-{% if faculty.is_active %}ban{% else %}check{% endif %}"></i>
-                                            </a>
-                                            <a href="{% url 'users:delete_user' faculty.id %}" class="btn btn-outline-danger btn-sm" title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted">No faculty members found</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h4>Students ({{ student_list.count }})</h4>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
-                            <thead>
-                                <tr>
-                                    <th>Username</th>
-                                    <th>Email</th>
-                                    <th>Department</th>
-                                    <th>Status</th>
-                                    <th>Joined</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for student in student_list %}
-                                <tr>
-                                    <td>{{ student.username }}</td>
-                                    <td>{{ student.email }}</td>
-                                    <td>{{ student.department|default:"N/A" }}</td>
-                                    <td>
-                                        {% if student.is_active %}
-                                            <span class="badge bg-success">Active</span>
-                                        {% else %}
-                                            <span class="badge bg-danger">Inactive</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ student.date_joined|date:"M d, Y" }}</td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <a href="{% url 'users:edit_user' student.id %}" class="btn btn-outline-primary btn-sm" title="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            <a href="{% url 'users:toggle_user_status' student.id %}" class="btn btn-outline-warning btn-sm" 
-                                               onclick="return confirm('Are you sure you want to {% if student.is_active %}deactivate{% else %}activate{% endif %} this user?')" title="{% if student.is_active %}Deactivate{% else %}Activate{% endif %}">
-                                                <i class="fas fa-{% if student.is_active %}ban{% else %}check{% endif %}"></i>
-                                            </a>
-                                            <a href="{% url 'users:delete_user' student.id %}" class="btn btn-outline-danger btn-sm" title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted">No students found</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

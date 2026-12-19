@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.code }} — {{ course.name }}{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">{{ course.code }} &middot; Semester {{ course.semester }}</span>
+            <h1 class="cep-dash-title">{{ course.name }}</h1>
+            <p class="cep-dash-sub">{{ course.department.name }}</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">All Courses</a>
+            {% if user.role == 'STUDENT' and not user.is_superuser and not is_enrolled %}
+                <form method="post" action="{% url 'exams:course_enroll' course.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Enroll in Course</button>
+                </form>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="cep-grid-2">
+        <section class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Course Quizzes ({{ quizzes|length }})</h3>
+                {% if can_manage %}
+                    <a href="{% url 'exams:quiz_create' %}" class="btn btn-primary btn-sm">New Quiz</a>
+                {% endif %}
+            </div>
+            <ul class="cep-list">
+                {% for quiz in quizzes %}
+                <li class="cep-list-item">
+                    <div>
+                        <div class="fw-medium">{{ quiz.title }}</div>
+                        <div class="small text-muted">{{ quiz.duration }} min &middot; {{ quiz.question_count }} questions</div>
+                    </div>
+                    <a href="{% url 'exams:quiz_detail' quiz.id %}" class="btn btn-outline-primary btn-sm">Open</a>
+                </li>
+                {% empty %}
+                <li class="cep-list-item text-muted">No quizzes linked to this course yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Enrolled Students ({{ enrollments|length }})</h3>
+            </div>
+            {% if can_manage and available_students %}
+            <div class="p-3 border-bottom bg-light">
+                <form method="post" action="{% url 'exams:course_enroll' course.id %}" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <select name="student_id" class="form-select form-select-sm" required>
+                        <option value="">Select student to enroll...</option>
+                        {% for s in available_students %}
+                            <option value="{{ s.id }}">{{ s.username }}{% if s.enrollment_number %} ({{ s.enrollment_number }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Enroll</button>
+                </form>
+            </div>
+            {% endif %}
+            <ul class="cep-list">
+                {% for enr in enrollments %}
+                <li class="cep-list-item">
+                    <div>
+                        <div class="fw-medium">{{ enr.student.username }}</div>
+                        <div class="small text-muted">{{ enr.student.enrollment_number|default:enr.student.email }}</div>
+                    </div>
+                    {% if can_manage or enr.student_id == user.id %}
+                        <form method="post" action="{% url 'exams:course_unenroll' course.id enr.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                        </form>
+                    {% endif %}
+                </li>
+                {% empty %}
+                <li class="cep-list-item text-muted">No students enrolled yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

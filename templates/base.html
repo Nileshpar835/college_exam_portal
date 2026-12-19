@@ -720,11 +720,25 @@ footer {
                         <a class="nav-link" href="{% url 'users:dashboard' %}">Dashboard</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="{% url 'exams:course_list' %}">Courses</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="{% url 'exams:quiz_list' %}">Quizzes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'exams:results' %}">Results</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'materials:material_list' %}">Materials</a>
                     </li>
+                    {% if user.is_superuser or user.role == 'HOD' %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:department_list' %}">Departments</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'users:user_list' %}">Users</a>
+                    </li>
+                    {% endif %}
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'users:profile' %}">Profile</a>
                     </li>

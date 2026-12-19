@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 
-{% block title %}Create Account — College Exam Portal{% endblock %}
+{% block title %}Student Registration — College Exam Portal{% endblock %}
 
 {% block content %}
 <div class="cep-dash">
     <div class="cep-split-layout">
         <div class="cep-card-flush">
             <div class="cep-card-head">
-                <h1 class="h4 mb-0">Create your account</h1>
+                <h1 class="h4 mb-0">Create student account</h1>
+                <span class="cep-pill cep-pill-neutral">Student Access</span>
             </div>
             <div class="p-4">
                 {% if messages %}
@@ -24,7 +25,7 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                            <label for="{{ form.username.id_for_label }}" class="form-label">Username *</label>
                             {{ form.username }}
                             {% if form.username.errors %}
                                 <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
@@ -32,7 +33,7 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                            <label for="{{ form.email.id_for_label }}" class="form-label">University Email *</label>
                             {{ form.email }}
                             {% if form.email.errors %}
                                 <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
@@ -42,15 +43,51 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.role.id_for_label }}" class="form-label">Role</label>
-                            {{ form.role }}
-                            {% if form.role.errors %}
-                                <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
                             {% endif %}
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.enrollment_number.id_for_label }}" class="form-label">Enrollment / Roll Number</label>
+                            {{ form.enrollment_number }}
+                            {% if form.enrollment_number.errors %}
+                                <div class="text-danger small mt-1">{{ form.enrollment_number.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.semester.id_for_label }}" class="form-label">Semester</label>
+                            {{ form.semester }}
+                            {% if form.semester.errors %}
+                                <div class="text-danger small mt-1">{{ form.semester.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department_ref.id_for_label }}" class="form-label">Department</label>
+                            {{ form.department_ref }}
+                            {% if form.department_ref.errors %}
+                                <div class="text-danger small mt-1">{{ form.department_ref.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Or Enter Department Name</label>
                             {{ form.department }}
                             {% if form.department.errors %}
                                 <div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>
@@ -60,7 +97,7 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password *</label>
                             {{ form.password1 }}
                             {% if form.password1.errors %}
                                 <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
@@ -68,7 +105,7 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password *</label>
                             {{ form.password2 }}
                             {% if form.password2.errors %}
                                 <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
@@ -76,7 +113,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100 mt-2">Create Account</button>
+                    <button type="submit" class="btn btn-primary w-100 mt-2">Create Student Account</button>
                 </form>
 
                 <div class="text-center mt-3 pt-3 border-top">
@@ -88,18 +125,18 @@
 
         <aside class="cep-aside-stack">
             <div class="cep-aside-card">
-                <h3>Ready in Seconds</h3>
-                <p>New accounts activate right away so you can sign in immediately after registering.</p>
+                <h3>Student Onboarding</h3>
+                <p>Public self-registration provisions Student accounts directly with instant access.</p>
                 <ul class="cep-check-list">
-                    <li><span class="cep-check-dot">1</span><span>Choose your role (Student, Faculty, or HOD) and academic department.</span></li>
-                    <li><span class="cep-check-dot">2</span><span>Sign in using either your username or email address.</span></li>
-                    <li><span class="cep-check-dot">3</span><span>Access timed exams, instant grading, and study materials in one place.</span></li>
+                    <li><span class="cep-check-dot">1</span><span>Sign in using your username, university email, or enrollment number.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>Enroll in department courses, attempt timed quizzes, and view detailed scores.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Faculty and HOD accounts are provisioned by your department administrator.</span></li>
                 </ul>
             </div>
 
             <div class="cep-aside-card">
                 <h3>Portal Overview</h3>
-                <p>See how departments run online exams and share course resources.</p>
+                <p>Learn how courses, timed assessments, and study libraries work across campus.</p>
                 <a href="{% url 'users:landing' %}" class="btn btn-outline-primary btn-sm">Explore Features</a>
             </div>
         </aside>

@@ -11,12 +11,44 @@
             <p class="cep-dash-sub">Course notes, unit PDFs, and curated external links uploaded by your faculty.</p>
         </div>
         <div class="cep-dash-actions">
-            {% if user.role != 'STUDENT' %}
+            {% if user.role != 'STUDENT' or user.is_superuser %}
                 <a href="{% url 'materials:material_upload' %}" class="btn btn-primary">Upload Material</a>
             {% endif %}
             <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
         </div>
     </header>
+
+    <div class="cep-card-flush">
+        <div class="p-3 border-bottom bg-light">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="text" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Search title, subject, or notes...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="course">Course</label>
+                    <select id="course" name="course" class="form-select">
+                        <option value="">All Courses</option>
+                        {% for c in courses %}
+                            <option value="{{ c.id }}" {% if course_filter == c.id|stringformat:'s' %}selected{% endif %}>{{ c.code }} — {{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1" for="type">Type</label>
+                    <select id="type" name="type" class="form-select">
+                        <option value="">All Types</option>
+                        <option value="pdf" {% if type_filter == 'pdf' %}selected{% endif %}>PDF</option>
+                        <option value="link" {% if type_filter == 'link' %}selected{% endif %}>Link</option>
+                        <option value="notes" {% if type_filter == 'notes' %}selected{% endif %}>Notes</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     {% if materials %}
     <div class="cep-grid-2">
@@ -25,10 +57,14 @@
             <div>
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <h2 class="h5 mb-0 fw-semibold">{{ material.title }}</h2>
-                    <span class="cep-pill cep-pill-neutral">{{ material.subject }}</span>
+                    <div class="d-flex gap-1">
+                        <span class="cep-pill cep-pill-neutral">{{ material.get_material_type_display }}</span>
+                        <span class="cep-pill cep-pill-neutral">{{ material.subject }}</span>
+                    </div>
                 </div>
                 <p class="text-muted small mb-3">{{ material.description }}</p>
                 <div class="cep-meta-row">
+                    {% if material.course %}<span>{{ material.course.code }}</span>{% endif %}
                     <span>Uploaded by {{ material.uploaded_by.username }}</span>
                     <span>{{ material.created_at|date:"M d, Y" }}</span>
                 </div>
@@ -41,7 +77,7 @@
                 {% if material.external_link %}
                     <a href="{{ material.external_link }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">Open Link</a>
                 {% endif %}
-                {% if user == material.uploaded_by or user.role == 'HOD' %}
+                {% if user == material.uploaded_by or user.role == 'HOD' or user.is_superuser %}
                     <a href="{% url 'materials:material_edit' material.pk %}" class="btn btn-secondary btn-sm">Edit</a>
                     <a href="{% url 'materials:material_delete' material.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
                 {% endif %}
@@ -51,16 +87,16 @@
     </div>
     {% else %}
     <div class="cep-empty">
-        <p class="mb-2 fw-medium text-dark">No study materials uploaded yet.</p>
+        <p class="mb-2 fw-medium text-dark">No study materials found.</p>
         <p class="mb-3">
-            {% if user.role != 'STUDENT' %}
+            {% if user.role != 'STUDENT' or user.is_superuser %}
                 Upload unit PDFs or add reference links so students can prepare in one place.
             {% else %}
-                Check back soon—your instructors haven't posted course materials yet.
+                Check back soon—your instructors haven't posted matching materials yet.
             {% endif %}
         </p>
-        {% if user.role != 'STUDENT' %}
-            <a href="{% url 'materials:material_upload' %}" class="btn btn-primary btn-sm">Upload First Material</a>
+        {% if user.role != 'STUDENT' or user.is_superuser %}
+            <a href="{% url 'materials:material_upload' %}" class="btn btn-primary btn-sm">Upload Material</a>
         {% endif %}
     </div>
     {% endif %}

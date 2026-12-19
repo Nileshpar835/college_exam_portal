@@ -20,10 +20,16 @@ urlpatterns = [
     path('profile/change-password/', views.change_password, name='change_password'),
     path('profile/delete-picture/', views.delete_profile_picture, name='delete_profile_picture'),
 
-    # HOD management URLs
+    # HOD / Admin management URLs
     path('create-faculty/', views.create_faculty, name='create_faculty'),
     path('users/', views.user_list, name='user_list'),
     path('users/<int:user_id>/edit/', views.edit_user, name='edit_user'),
     path('users/<int:user_id>/delete/', views.delete_user, name='delete_user'),
     path('users/<int:user_id>/toggle-status/', views.toggle_user_status, name='toggle_user_status'),
+
+    # University structure & compliance URLs
+    path('departments/', views.department_list, name='department_list'),
+    path('departments/create/', views.department_create, name='department_create'),
+    path('departments/<int:dept_id>/edit/', views.department_edit, name='department_edit'),
+    path('audit-logs/', views.audit_log_list, name='audit_logs'),
 ]

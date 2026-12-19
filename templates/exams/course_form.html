@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Course{% else %}Create Course{% endif %} — College Exam Portal{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Academic Catalog</span>
+            <h1 class="cep-dash-title">{% if is_edit %}Edit Course: {{ course.code }}{% else %}Create Course{% endif %}</h1>
+            <p class="cep-dash-sub">Link a subject to a department, semester, and assigned instructors.</p>
+        </div>
+        <div class="cep-dash-actions">
+            <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">All Courses</a>
+        </div>
+    </header>
+
+    <div class="cep-split-layout">
+        <div class="cep-card-flush">
+            <div class="cep-card-head">
+                <h3>Course Details</h3>
+            </div>
+            <div class="p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.code.id_for_label }}" class="form-label">Course Code *</label>
+                            {{ form.code }}
+                            {% if form.code.errors %}
+                                <div class="text-danger small mt-1">{{ form.code.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label for="{{ form.name.id_for_label }}" class="form-label">Course Name *</label>
+                            {{ form.name }}
+                            {% if form.name.errors %}
+                                <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Department *</label>
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.semester.id_for_label }}" class="form-label">Semester *</label>
+                            {{ form.semester }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                        {{ form.description }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.faculty.id_for_label }}" class="form-label">Assigned Faculty</label>
+                        {{ form.faculty }}
+                    </div>
+
+                    <div class="form-check mb-4">
+                        {{ form.is_active }}
+                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Course is active</label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{% if is_edit %}Save Course{% else %}Create Course{% endif %}</button>
+                        <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <aside class="cep-aside-stack">
+            <div class="cep-aside-card">
+                <h3>How Courses Work</h3>
+                <ul class="cep-check-list">
+                    <li><span class="cep-check-dot">1</span><span>Tag quizzes and study materials to a course so enrolled students see relevant content.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>HODs and Faculty can enroll students from the course detail page.</span></li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

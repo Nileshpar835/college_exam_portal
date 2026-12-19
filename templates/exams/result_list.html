@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Results &amp; Gradebook — College Exam Portal{% endblock %}
+
+{% block content %}
+<div class="cep-dash">
+    <header class="cep-dash-header">
+        <div>
+            <span class="cep-role-pill">Analytics &amp; Gradebook</span>
+            <h1 class="cep-dash-title">Exam Results</h1>
+            <p class="cep-dash-sub">Review scores, submission reasons, and tab-switch integrity records.</p>
+        </div>
+        <div class="cep-dash-actions">
+            {% if can_export %}
+                <a href="{% url 'exams:export_results' %}{% if quiz_filter %}?quiz={{ quiz_filter }}{% endif %}" class="btn btn-primary">Export CSV</a>
+            {% endif %}
+            <a href="{% url 'exams:quiz_list' %}" class="btn btn-secondary">All Quizzes</a>
+        </div>
+    </header>
+
+    <section class="cep-kpi-grid">
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Total Attempts</div>
+            <div class="cep-kpi-val">{{ total_count }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Passed</div>
+            <div class="cep-kpi-val">{{ passed_count }}</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Pass Rate</div>
+            <div class="cep-kpi-val">{{ pass_rate }}%</div>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Average Score</div>
+            <div class="cep-kpi-val">{{ avg_score }}%</div>
+        </div>
+    </section>
+
+    <div class="cep-card-flush">
+        <div class="p-3 border-bottom bg-light">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="q">Search</label>
+                    <input type="text" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Student, roll no, or quiz...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="quiz">Quiz</label>
+                    <select id="quiz" name="quiz" class="form-select">
+                        <option value="">All Quizzes</option>
+                        {% for qz in available_quizzes %}
+                            <option value="{{ qz.id }}" {% if quiz_filter == qz.id|stringformat:'s' %}selected{% endif %}>{{ qz.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1" for="status">Outcome</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">All</option>
+                        <option value="passed" {% if status_filter == 'passed' %}selected{% endif %}>Passed</option>
+                        <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Quiz</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Submission</th>
+                        <th>Completed</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for res in results %}
+                    <tr>
+                        <td>
+                            <div class="fw-medium">{{ res.user.username }}</div>
+                            <div class="small text-muted">{{ res.user.enrollment_number|default:res.user.department_display }}</div>
+                        </td>
+                        <td>{{ res.quiz.title }}</td>
+                        <td class="fw-medium">{{ res.score }}%</td>
+                        <td>
+                            {% if res.passed %}
+                                <span class="cep-pill cep-pill-success">Passed</span>
+                            {% else %}
+                                <span class="cep-pill cep-pill-danger">Failed</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">
+                            {{ res.get_submission_reason_display }}
+                            {% if res.attempt and res.attempt.tab_switch_count %}
+                                <span class="cep-pill cep-pill-danger ms-1">{{ res.attempt.tab_switch_count }} switches</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ res.completed_at|date:"M d, Y H:i" }}</td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a href="{% url 'exams:quiz_result' res.id %}" class="btn btn-outline-primary btn-sm">Details</a>
+                                {% if can_reset %}
+                                    <form method="post" action="{% url 'exams:reset_attempt' res.id %}" class="d-inline"
+                                          onsubmit="return confirm('Reset this attempt so the student can retake the quiz?')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Reset</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No exam results found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            <div class="d-flex gap-2">
+                {% if page_obj.has_previous %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&quiz={{ quiz_filter }}&status={{ status_filter }}">Previous</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&q={{ q }}&quiz={{ quiz_filter }}&status={{ status_filter }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

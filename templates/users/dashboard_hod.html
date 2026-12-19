@@ -6,33 +6,45 @@
 <div class="cep-dash">
     <header class="cep-dash-header">
         <div>
-            <span class="cep-role-pill">Head of Department</span>
+            <span class="cep-role-pill">{% if user.is_superuser %}University Admin{% else %}Head of Department{% endif %}</span>
             <h1 class="cep-dash-title">Welcome, {{ user.username }}</h1>
             <p class="cep-dash-sub">
-                {% if user.department %}{{ user.department }} Department &middot; {% endif %}Oversee faculty, students, quizzes, and announcements.
+                {{ user.department_display }} &middot; Oversee departments, courses, faculty, students, and compliance logs.
             </p>
         </div>
         <div class="cep-dash-actions">
             <a href="{% url 'users:create_faculty' %}" class="btn btn-primary">Create Faculty</a>
+            <a href="{% url 'exams:course_create' %}" class="btn btn-secondary">Create Course</a>
             <a href="{% url 'materials:news_create' %}" class="btn btn-secondary">New Announcement</a>
-            <a href="{% url 'users:user_list' %}" class="btn btn-secondary">Manage Users</a>
-            <a href="{% url 'users:profile' %}" class="btn btn-secondary">My Profile</a>
+            <a href="{% url 'exams:results' %}" class="btn btn-secondary">Gradebook</a>
         </div>
     </header>
+
+    <nav class="cep-jump-nav" aria-label="Administration shortcuts">
+        <a href="{% url 'users:department_list' %}" class="cep-jump-link">Departments ({{ department_count|default:0 }})</a>
+        <a href="{% url 'exams:course_list' %}" class="cep-jump-link">Courses ({{ course_count|default:0 }})</a>
+        <a href="{% url 'users:user_list' %}" class="cep-jump-link">User Directory</a>
+        <a href="{% url 'users:audit_logs' %}" class="cep-jump-link">Audit Logs</a>
+    </nav>
 
     <section class="cep-kpi-grid" aria-label="Department overview">
         <div class="cep-kpi-card">
             <div class="cep-kpi-label">Faculty Members</div>
             <div class="cep-kpi-val">{{ faculty_count|default:0 }}</div>
-            <a href="{% url 'users:user_list' %}" class="cep-kpi-link">View directory &rarr;</a>
+            <a href="{% url 'users:user_list' %}?role=FACULTY" class="cep-kpi-link">View faculty &rarr;</a>
         </div>
         <div class="cep-kpi-card">
             <div class="cep-kpi-label">Total Students</div>
             <div class="cep-kpi-val">{{ student_count|default:0 }}</div>
-            <a href="{% url 'users:user_list' %}" class="cep-kpi-link">View students &rarr;</a>
+            <a href="{% url 'users:user_list' %}?role=STUDENT" class="cep-kpi-link">View students &rarr;</a>
         </div>
         <div class="cep-kpi-card">
-            <div class="cep-kpi-label">Active Quizzes</div>
+            <div class="cep-kpi-label">Active Courses</div>
+            <div class="cep-kpi-val">{{ course_count|default:0 }}</div>
+            <a href="{% url 'exams:course_list' %}" class="cep-kpi-link">Manage courses &rarr;</a>
+        </div>
+        <div class="cep-kpi-card">
+            <div class="cep-kpi-label">Quizzes</div>
             <div class="cep-kpi-val">{{ quiz_count|default:0 }}</div>
             <a href="{% url 'exams:quiz_list' %}" class="cep-kpi-link">Open quizzes &rarr;</a>
         </div>
@@ -42,6 +54,7 @@
         <section class="cep-card-flush">
             <div class="cep-card-head">
                 <h3>Recent Results</h3>
+                <a href="{% url 'exams:results' %}" class="btn btn-outline-primary btn-sm">Full Gradebook</a>
             </div>
             <ul class="cep-list">
                 {% for res in recent_results %}
@@ -50,7 +63,7 @@
                         <div class="fw-medium">{{ res.user.username }}</div>
                         <div class="small text-muted">{{ res.quiz.title }}</div>
                     </div>
-                    <span class="cep-pill {% if res.passed %}cep-pill-success{% else %}cep-pill-neutral{% endif %}">{{ res.score }}%</span>
+                    <span class="cep-pill {% if res.passed %}cep-pill-success{% else %}cep-pill-danger{% endif %}">{{ res.score }}%</span>
                 </li>
                 {% empty %}
                 <li class="cep-list-item text-muted">No recent results yet.</li>
@@ -67,7 +80,10 @@
                 {% for ann in announcements %}
                 <li class="cep-list-item">
                     <div>
-                        <div class="fw-medium">{{ ann.title }}</div>
+                        <div class="fw-medium">
+                            {{ ann.title }}
+                            {% if ann.is_pinned %}<span class="cep-pill cep-pill-neutral ms-1">Pinned</span>{% endif %}
+                        </div>
                         <div class="small text-muted">{{ ann.content }}</div>
                     </div>
                     <time class="small text-muted" datetime="{{ ann.created_at|date:'Y-m-d' }}">{{ ann.created_at|date:"M d, Y" }}</time>
@@ -78,5 +94,25 @@
             </ul>
         </section>
     </div>
+
+    <section class="cep-card-flush">
+        <div class="cep-card-head">
+            <h3>Recent Audit Activity</h3>
+            <a href="{% url 'users:audit_logs' %}" class="btn btn-outline-primary btn-sm">View All Logs</a>
+        </div>
+        <ul class="cep-list">
+            {% for entry in recent_logs %}
+            <li class="cep-list-item">
+                <div>
+                    <span class="cep-pill cep-pill-neutral me-2">{{ entry.action }}</span>
+                    <span>{{ entry.summary }}</span>
+                </div>
+                <span class="small text-muted">{{ entry.actor.username|default:"system" }} &middot; {{ entry.created_at|date:"M d, H:i" }}</span>
+            </li>
+            {% empty %}
+            <li class="cep-list-item text-muted">No audit events recorded yet.</li>
+            {% endfor %}
+        </ul>
+    </section>
 </div>
 {% endblock %}

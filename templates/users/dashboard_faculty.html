@@ -9,13 +9,14 @@
             <span class="cep-role-pill">Faculty</span>
             <h1 class="cep-dash-title">Welcome, {{ user.username }}</h1>
             <p class="cep-dash-sub">
-                {% if user.department %}{{ user.department }} Department &middot; {% endif %}Manage quizzes, study materials, and student scores.
+                {{ user.department_display }} &middot; Manage courses, quizzes, study materials, and student gradebooks.
             </p>
         </div>
         <div class="cep-dash-actions">
             <a href="{% url 'exams:quiz_create' %}" class="btn btn-primary">Create Quiz</a>
+            <a href="{% url 'exams:results' %}" class="btn btn-secondary">Gradebook</a>
             <a href="{% url 'materials:material_upload' %}" class="btn btn-secondary">Upload Material</a>
-            <a href="{% url 'users:profile' %}" class="btn btn-secondary">My Profile</a>
+            <a href="{% url 'exams:course_list' %}" class="btn btn-secondary">Courses</a>
         </div>
     </header>
 

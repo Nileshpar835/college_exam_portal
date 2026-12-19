@@ -8,11 +8,11 @@
         <div>
             <span class="cep-role-pill">HOD Administration</span>
             <h1 class="cep-dash-title">Create Faculty Account</h1>
-            <p class="cep-dash-sub">Provision a faculty login with immediate access to quiz authoring, study materials, and announcements.</p>
+            <p class="cep-dash-sub">Provision a faculty login with immediate access to courses, quizzes, study materials, and gradebooks.</p>
         </div>
         <div class="cep-dash-actions">
             <a href="{% url 'users:user_list' %}" class="btn btn-secondary">Manage Users</a>
-            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Dashboard</a>
         </div>
     </header>
 
@@ -20,6 +20,7 @@
         <div class="cep-card-flush">
             <div class="cep-card-head">
                 <h3>Faculty Account Details</h3>
+                <span class="cep-pill cep-pill-neutral">Role: Faculty</span>
             </div>
             <div class="p-4">
                 {% if messages %}
@@ -36,7 +37,7 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                            <label for="{{ form.username.id_for_label }}" class="form-label">Username *</label>
                             {{ form.username }}
                             {% if form.username.errors %}
                                 <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
@@ -44,7 +45,7 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                            <label for="{{ form.email.id_for_label }}" class="form-label">Email Address *</label>
                             {{ form.email }}
                             {% if form.email.errors %}
                                 <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
@@ -54,26 +55,43 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.department.id_for_label }}" class="form-label">Department</label>
-                            {{ form.department }}
-                            {% if form.department.errors %}
-                                <div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>
+                            <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
                             {% endif %}
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.role.id_for_label }}" class="form-label">Assigned Role</label>
-                            {{ form.role }}
-                            <small class="text-muted">Saved automatically as Faculty.</small>
-                            {% if form.role.errors %}
-                                <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+                            <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}
+                                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
                             {% endif %}
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                            <label for="{{ form.department_ref.id_for_label }}" class="form-label">Department</label>
+                            {{ form.department_ref }}
+                            {% if form.department_ref.errors %}
+                                <div class="text-danger small mt-1">{{ form.department_ref.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.department.id_for_label }}" class="form-label">Or Enter Department Name</label>
+                            {{ form.department }}
+                            {% if form.department.errors %}
+                                <div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">Password *</label>
                             {{ form.password1 }}
                             {% if form.password1.errors %}
                                 <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
@@ -81,7 +99,7 @@
                         </div>
 
                         <div class="col-md-6 mb-3">
-                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password *</label>
                             {{ form.password2 }}
                             {% if form.password2.errors %}
                                 <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
@@ -100,18 +118,18 @@
         <aside class="cep-aside-stack">
             <div class="cep-aside-card">
                 <h3>What Faculty Can Do</h3>
-                <p>New faculty accounts are activated immediately so instructors can sign in right away with their username or email.</p>
+                <p>Faculty accounts are activated immediately and logged in the department audit trail.</p>
                 <ul class="cep-check-list">
-                    <li><span class="cep-check-dot">1</span><span>Create timed MCQ quizzes with custom passing scores and weighted question marks.</span></li>
-                    <li><span class="cep-check-dot">2</span><span>Upload subject-tagged study PDFs or attach external course resource links.</span></li>
-                    <li><span class="cep-check-dot">3</span><span>Publish department announcements and review student quiz results.</span></li>
+                    <li><span class="cep-check-dot">1</span><span>Author scheduled MCQ quizzes with server-enforced timers and anti-cheat limits.</span></li>
+                    <li><span class="cep-check-dot">2</span><span>Upload course PDFs, share reference links, and post department notices.</span></li>
+                    <li><span class="cep-check-dot">3</span><span>Review student answer breakdowns and export CSV gradebooks.</span></li>
                 </ul>
             </div>
 
             <div class="cep-aside-card">
-                <h3>Directory Controls</h3>
-                <p>Need to update an existing instructor, switch roles, or deactivate an account?</p>
-                <a href="{% url 'users:user_list' %}" class="btn btn-outline-primary btn-sm">Open User Directory</a>
+                <h3>Assign to Courses</h3>
+                <p>After creating a faculty member, assign them to semester courses from the Courses view.</p>
+                <a href="{% url 'exams:course_list' %}" class="btn btn-outline-primary btn-sm">Open Courses</a>
             </div>
         </aside>
     </div>

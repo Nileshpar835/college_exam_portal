@@ -58,7 +58,7 @@ body {
                 <div class="card-body">
                     <form method="post" id="quizForm">
                         {% csrf_token %}
-                        {% for question in quiz.question_set.all %}
+                        {% for question in questions|default:quiz.question_set.all %}
                         <div class="question-card mb-4">
                             <h5>{{ forloop.counter }}. {{ question.text }}</h5>
                             <div class="options mt-3">
@@ -163,8 +163,10 @@ body {
    ENHANCED QUIZ SECURITY SCRIPT WITH MOBILE PROTECTION
    ============================= */
 
-// Quiz Timer
-let timeLeft = parseInt("{{ quiz.duration|default:0 }}") * 60;
+// Quiz Timer (server-enforced remaining seconds)
+let timeLeft = parseInt("{{ remaining_seconds|default:0 }}", 10);
+if (isNaN(timeLeft) || timeLeft < 0) timeLeft = parseInt("{{ quiz.duration|default:0 }}", 10) * 60;
+const maxTabSwitches = Math.max(1, parseInt("{{ quiz.max_tab_switches|default:2 }}", 10));
 const timerElement = document.getElementById('timer');
 let isSubmitted = false;
 let timer;
@@ -233,10 +235,10 @@ function handleVisibilityChange() {
     if (isSubmitted) return;
     if (document.hidden) {
         tabSwitchCount++;
-        if (tabSwitchCount === 1 && !hasWarningBeenShown) {
+        if (tabSwitchCount < maxTabSwitches && !hasWarningBeenShown) {
             hasWarningBeenShown = true;
             setTimeout(() => { warningModal.show(); }, 100);
-        } else if (tabSwitchCount >= 2) {
+        } else if (tabSwitchCount >= maxTabSwitches) {
             isSubmitted = true;
             clearInterval(timer);
             submitQuiz('tab_switch_violation');
@@ -257,6 +259,12 @@ function submitQuiz(reason = 'manual') {
     reasonInput.name = 'submission_reason';
     reasonInput.value = reason;
     form.appendChild(reasonInput);
+
+    const secInput = document.createElement('input');
+    secInput.type = 'hidden';
+    secInput.name = 'security_data';
+    secInput.value = JSON.stringify({ tab_switches: tabSwitchCount });
+    form.appendChild(secInput);
 
     if (reason === 'tab_switch_violation') {
         alert('Quiz auto-submitted due to tab switching violation!');

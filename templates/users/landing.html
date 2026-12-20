@@ -1362,7 +1362,12 @@
               <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
               <li><a href="{% url 'users:profile' %}">Profile</a></li>
               <li><a href="{% url 'users:change_password' %}">Change password</a></li>
-              <li><a href="{% url 'users:logout' %}">Sign out</a></li>
+              <li>
+                <form method="post" action="{% url 'users:logout' %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" style="background:none;border:0;padding:0;font-size:14px;color:var(--ink-secondary);cursor:pointer;">Sign out</button>
+                </form>
+              </li>
             {% else %}
               <li><a href="{% url 'users:login' %}">Sign in</a></li>
               <li><a href="{% url 'users:register' %}">Create account</a></li>
@@ -1375,10 +1380,10 @@
         <div>
           <h3 class="footer-col-title">Workspace</h3>
           <ul class="footer-links">
+            <li><a href="{% url 'exams:course_list' %}">Courses</a></li>
             <li><a href="{% url 'exams:quiz_list' %}">Quizzes</a></li>
             <li><a href="{% url 'materials:material_list' %}">Study materials</a></li>
             <li><a href="{% url 'materials:news_list' %}">Announcements</a></li>
-            <li><a href="/admin/">Admin console</a></li>
           </ul>
         </div>
       </div>
@@ -1389,7 +1394,10 @@
           <a href="https://github.com/Nileshpar835/college_exam_portal" target="_blank" rel="noopener">GitHub</a>
           {% if user.is_authenticated %}
             <a href="{% url 'users:dashboard' %}">Dashboard</a>
-            <a href="{% url 'users:logout' %}">Sign out</a>
+            <form method="post" action="{% url 'users:logout' %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" style="background:none;border:0;padding:0;font-size:13px;color:var(--ink-muted);cursor:pointer;">Sign out</button>
+            </form>
           {% else %}
             <a href="{% url 'users:login' %}">Portal Login</a>
             <a href="{% url 'users:register' %}">Register</a>

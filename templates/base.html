@@ -743,7 +743,10 @@ footer {
                         <a class="nav-link" href="{% url 'users:profile' %}">Profile</a>
                     </li>
                     <li class="nav-item">
-                        <a class="btn btn-secondary btn-sm ms-lg-2" href="{% url 'users:logout' %}">Logout</a>
+                        <form method="post" action="{% url 'users:logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary btn-sm ms-lg-2">Logout</button>
+                        </form>
                     </li>
                     {% else %}
                     <li class="nav-item">

@@ -48,8 +48,11 @@ class AuthFlowTests(TestCase):
         self.assertRedirects(login_resp, reverse('users:dashboard'))
         self.assertEqual(login_resp.status_code, 200)
 
+        # Logout requires POST; GET must be rejected
+        self.assertEqual(self.client.get(reverse('users:logout')).status_code, 405)
+
         # Logout and login with email (case-insensitive)
-        self.client.get(reverse('users:logout'))
+        self.client.post(reverse('users:logout'))
         email_login_resp = self.client.post(
             reverse('users:login'),
             {'username': 'STUDENT1@EXAMPLE.COM', 'password': 'StrongPass123!'},
@@ -57,7 +60,7 @@ class AuthFlowTests(TestCase):
         self.assertRedirects(email_login_resp, reverse('users:dashboard'))
 
         # Logout and login with enrollment number
-        self.client.get(reverse('users:logout'))
+        self.client.post(reverse('users:logout'))
         roll_login_resp = self.client.post(
             reverse('users:login'),
             {'username': '2026cs001', 'password': 'StrongPass123!'},
@@ -261,3 +264,92 @@ class AuthFlowTests(TestCase):
         ):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200, f'Failed rendering {url_name}')
+
+    def test_admin_path_hidden_and_restricted_to_superuser(self):
+        # Default /admin/ must return 404
+        self.assertEqual(self.client.get('/admin/').status_code, 404)
+        self.assertEqual(self.client.get('/admin/login/').status_code, 404)
+
+        # Landing page must not expose /admin/
+        landing = self.client.get(reverse('users:landing'))
+        self.assertNotContains(landing, '/admin/')
+
+        # Configured ADMIN_URL works for superusers only
+        from django.conf import settings
+        admin_login_url = '/' + settings.ADMIN_URL.lstrip('/') + 'login/'
+        self.assertEqual(self.client.get(admin_login_url).status_code, 200)
+
+        hod = User.objects.create_user(
+            username='hod_non_super',
+            email='hodnonsuper@example.com',
+            password='StrongPass123!',
+            role='HOD',
+            is_staff=True,
+            is_superuser=False,
+        )
+        self.client.force_login(hod)
+        # Non-superuser staff cannot pass SecureAdminSite.has_permission
+        self.assertRedirects(
+            self.client.get('/' + settings.ADMIN_URL.lstrip('/')),
+            f"{admin_login_url}?next=/{settings.ADMIN_URL.lstrip('/')}",
+        )
+
+    def test_spoofed_x_forwarded_for_cannot_bypass_account_throttle(self):
+        User.objects.create_user(
+            username='target_user',
+            email='target@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department='CS',
+        )
+        for i in range(5):
+            self.client.post(
+                reverse('users:login'),
+                {'username': 'target_user', 'password': 'WrongPassword!'},
+                HTTP_X_FORWARDED_FOR=f'203.0.113.{i + 10}',
+            )
+        locked = self.client.post(
+            reverse('users:login'),
+            {'username': 'target_user', 'password': 'StrongPass123!'},
+            HTTP_X_FORWARDED_FOR='203.0.113.99',
+        )
+        self.assertContains(locked, 'Too many failed sign-in attempts')
+
+    def test_cross_department_hod_cannot_manage_other_department_users(self):
+        dept_a = Department.objects.create(code='CS', name='Computer Science')
+        dept_b = Department.objects.create(code='ME', name='Mechanical')
+        hod_a = User.objects.create_user(
+            username='hod_a',
+            email='hoda@example.com',
+            password='StrongPass123!',
+            role='HOD',
+            department_ref=dept_a,
+        )
+        student_b = User.objects.create_user(
+            username='student_b',
+            email='studentb@example.com',
+            password='StrongPass123!',
+            role='STUDENT',
+            department_ref=dept_b,
+        )
+        self.client.force_login(hod_a)
+        resp = self.client.post(reverse('users:toggle_user_status', args=[student_b.id]))
+        self.assertRedirects(resp, reverse('users:user_list'))
+        student_b.refresh_from_db()
+        self.assertTrue(student_b.is_active)
+
+    @override_settings(ALLOWED_STUDENT_EMAIL_DOMAINS=['university.edu'], REGISTRATION_ACCESS_CODE='CAMPUS2026')
+    def test_registration_domain_and_access_code_gates(self):
+        bad_resp = self.client.post(
+            reverse('users:register'),
+            {
+                'username': 'outside_user',
+                'email': 'outside@gmail.com',
+                'department': 'CS',
+                'access_code': 'WRONG',
+                'password1': 'StrongPass123!',
+                'password2': 'StrongPass123!',
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username='outside_user').exists())

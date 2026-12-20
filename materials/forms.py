@@ -39,7 +39,23 @@ class MaterialForm(forms.ModelForm):
             raise forms.ValidationError('Only PDF files are allowed.')
         if f.size and f.size > 10 * 1024 * 1024:
             raise forms.ValidationError('File too large (max 10 MB).')
+        f.seek(0)
+        header = f.read(5)
+        f.seek(0)
+        if header != b'%PDF-':
+            raise forms.ValidationError('Invalid PDF file content.')
         return f
+
+    def _validate_http_url(self, value):
+        if value and not value.lower().startswith(('http://', 'https://')):
+            raise forms.ValidationError('Only http:// or https:// URLs are allowed.')
+        return value
+
+    def clean_external_link(self):
+        return self._validate_http_url(self.cleaned_data.get('external_link'))
+
+    def clean_file_url(self):
+        return self._validate_http_url(self.cleaned_data.get('file_url'))
 
 
 class NewsForm(forms.ModelForm):

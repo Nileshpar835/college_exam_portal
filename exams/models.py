@@ -81,7 +81,7 @@ class Quiz(models.Model):
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     shuffle_questions = models.BooleanField(default=False)
-    show_answers_after_submit = models.BooleanField(default=True)
+    show_answers_after_submit = models.BooleanField(default=False)
     max_tab_switches = models.PositiveSmallIntegerField(default=2)
 
     @property

@@ -54,8 +54,20 @@ CSRF_TRUSTED_ORIGINS = ['https://examination-bmiit.onrender.com']
 if render_hostname:
     CSRF_TRUSTED_ORIGINS.append(f'https://{render_hostname}')
 
+ENABLE_DJANGO_ADMIN = os.environ.get('ENABLE_DJANGO_ADMIN', 'True').lower() in ('1', 'true', 'yes', 'on')
+_raw_admin_url = os.environ.get('ADMIN_URL', 'portal-ops-console/').strip('/')
+ADMIN_URL = f"{_raw_admin_url}/" if _raw_admin_url else 'portal-ops-console/'
+ADMIN_ALLOWED_IPS = [ip.strip() for ip in os.environ.get('ADMIN_ALLOWED_IPS', '').split(',') if ip.strip()]
+ADMIN_TOTP_SECRET = os.environ.get('ADMIN_TOTP_SECRET', '').strip()
+
+ALLOWED_STUDENT_EMAIL_DOMAINS = [
+    d.strip().lower() for d in os.environ.get('ALLOWED_STUDENT_EMAIL_DOMAINS', '').split(',') if d.strip()
+]
+REGISTRATION_ACCESS_CODE = os.environ.get('REGISTRATION_ACCESS_CODE', '').strip()
+
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_AGE = int(os.environ.get('SESSION_COOKIE_AGE', '14400'))
 CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
@@ -98,6 +110,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'users.middleware.AccessDeniedMiddleware',  # Add this line
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'college_exam_portal.middleware.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'college_exam_portal.urls'

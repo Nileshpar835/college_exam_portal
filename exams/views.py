@@ -7,14 +7,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Avg, Count, Q
-from django.http import HttpResponse
+from django.db.models import Avg, Count, F, Q
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from users.models import CustomUser
-from users.utils import get_client_ip, is_faculty_or_above, is_hod_or_admin, log_audit
+from users.utils import get_client_ip, is_faculty_or_above, is_hod_or_admin, log_audit, same_department
 
 from .forms import CourseForm, QuizForm
 from .models import AttemptAnswer, Course, Enrollment, Question, Quiz, QuizAttempt, Result
@@ -80,9 +80,32 @@ def _student_can_access_quiz(user, quiz):
     return True
 
 
+def _can_manage_quiz(user, quiz):
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    if user.role == 'HOD':
+        if quiz.course_id and user.department_ref_id:
+            return quiz.course.department_id == user.department_ref_id
+        return same_department(user, quiz.creator)
+    return quiz.creator_id == user.id
+
+
 def _scoped_results_queryset(user):
-    qs = Result.objects.select_related('user', 'user__department_ref', 'quiz', 'quiz__course', 'attempt')
-    if user.is_superuser or user.role == 'HOD':
+    qs = Result.objects.select_related(
+        'user', 'user__department_ref', 'quiz', 'quiz__course', 'quiz__creator', 'attempt'
+    )
+    if user.is_superuser:
+        return qs
+    if user.role == 'HOD':
+        if user.department_ref_id:
+            return qs.filter(
+                Q(quiz__course__department_id=user.department_ref_id)
+                | Q(user__department_ref_id=user.department_ref_id)
+            )
+        if user.department:
+            return qs.filter(user__department__iexact=user.department)
         return qs
     if user.role == 'FACULTY':
         return qs.filter(Q(quiz__creator=user) | Q(quiz__course__faculty=user)).distinct()
@@ -245,9 +268,14 @@ def quiz_attempt(request, quiz_id):
             security_data = request.POST.get('security_data', '{}')
             try:
                 parsed_sec = json.loads(security_data) if security_data else {}
-                tab_switches = int(parsed_sec.get('tab_switches', 0))
+                client_switches = max(0, int(parsed_sec.get('tab_switches', 0)))
             except (TypeError, ValueError, json.JSONDecodeError):
-                tab_switches = 0
+                client_switches = 0
+
+            # Never let client tampering lower the server-recorded violation count
+            effective_switches = max(attempt.tab_switch_count, client_switches)
+            if effective_switches >= quiz.max_tab_switches:
+                submission_reason = 'tab_switch_violation'
 
             questions = list(quiz.question_set.all())
             score = 0
@@ -292,7 +320,7 @@ def quiz_attempt(request, quiz_id):
             }
             attempt.status = status_map[submission_reason]
             attempt.submitted_at = timezone.now()
-            attempt.tab_switch_count = max(0, tab_switches)
+            attempt.tab_switch_count = max(0, effective_switches)
             attempt.security_violations = security_data
             attempt.save(
                 update_fields=['status', 'submitted_at', 'tab_switch_count', 'security_violations']
@@ -338,6 +366,30 @@ def quiz_attempt(request, quiz_id):
 
 
 @login_required
+@require_POST
+def record_tab_violation(request, quiz_id):
+    """Server-side atomic tab-switch counter for active exam attempts."""
+    quiz = get_object_or_404(Quiz, pk=quiz_id)
+    attempt = QuizAttempt.objects.filter(
+        user=request.user, quiz=quiz, status='in_progress'
+    ).first()
+    if not attempt:
+        return JsonResponse({'ok': False, 'auto_submit': False}, status=404)
+
+    QuizAttempt.objects.filter(pk=attempt.pk, status='in_progress').update(
+        tab_switch_count=F('tab_switch_count') + 1
+    )
+    attempt.refresh_from_db(fields=['tab_switch_count'])
+    auto_submit = attempt.tab_switch_count >= quiz.max_tab_switches
+    return JsonResponse({
+        'ok': True,
+        'tab_switch_count': attempt.tab_switch_count,
+        'max_tab_switches': quiz.max_tab_switches,
+        'auto_submit': auto_submit,
+    })
+
+
+@login_required
 def quiz_result(request, result_id):
     result = get_object_or_404(
         Result.objects.select_related('user', 'quiz', 'quiz__course', 'attempt'),
@@ -345,14 +397,16 @@ def quiz_result(request, result_id):
     )
     can_view = (
         result.user_id == request.user.id
-        or result.quiz.creator_id == request.user.id
-        or is_hod_or_admin(request.user)
+        or _can_manage_quiz(request.user, result.quiz)
     )
     if not can_view:
         messages.error(request, 'You do not have permission to view this result.')
         return redirect('users:access_denied')
 
-    show_breakdown = result.quiz.show_answers_after_submit or is_faculty_or_above(request.user)
+    window_closed = result.quiz.ends_at is None or timezone.now() >= result.quiz.ends_at
+    show_breakdown = is_faculty_or_above(request.user) or (
+        result.quiz.show_answers_after_submit and window_closed
+    )
     answer_rows = []
     if show_breakdown and result.attempt_id:
         answer_rows = list(
@@ -487,7 +541,13 @@ def reset_attempt(request, result_id):
         messages.error(request, 'Only HOD or Super Admin can reset exam attempts.')
         return redirect('users:access_denied')
 
-    result = get_object_or_404(Result.objects.select_related('user', 'quiz', 'attempt'), pk=result_id)
+    result = get_object_or_404(
+        Result.objects.select_related('user', 'user__department_ref', 'quiz', 'quiz__course', 'quiz__creator', 'attempt'),
+        pk=result_id,
+    )
+    if not request.user.is_superuser and not same_department(request.user, result.user) and not _can_manage_quiz(request.user, result.quiz):
+        messages.error(request, 'You can only reset attempts within your department.')
+        return redirect('users:access_denied')
     student_name = result.user.username
     quiz_title = result.quiz.title
     with transaction.atomic():
@@ -513,7 +573,7 @@ def reset_attempt(request, result_id):
 def quiz_edit(request, quiz_id):
     quiz = get_object_or_404(Quiz, pk=quiz_id)
 
-    if request.user != quiz.creator and not is_hod_or_admin(request.user):
+    if not _can_manage_quiz(request.user, quiz):
         messages.error(request, 'You do not have permission to edit this quiz.')
         return redirect('exams:quiz_detail', quiz_id=quiz.id)
 
@@ -551,7 +611,7 @@ def quiz_edit(request, quiz_id):
 @require_POST
 def quiz_toggle_publish(request, quiz_id):
     quiz = get_object_or_404(Quiz, pk=quiz_id)
-    if request.user != quiz.creator and not is_hod_or_admin(request.user):
+    if not _can_manage_quiz(request.user, quiz):
         messages.error(request, 'Unauthorized.')
         return redirect('exams:quiz_detail', quiz_id=quiz.id)
 
@@ -576,7 +636,10 @@ def quiz_clone(request, quiz_id):
         messages.error(request, 'Unauthorized.')
         return redirect('exams:quiz_list')
 
-    source = get_object_or_404(Quiz, pk=quiz_id)
+    source = get_object_or_404(Quiz.objects.select_related('course', 'creator'), pk=quiz_id)
+    if not _can_manage_quiz(request.user, source):
+        messages.error(request, 'You do not have permission to clone this quiz.')
+        return redirect('exams:quiz_list')
     with transaction.atomic():
         clone = Quiz.objects.create(
             title=f"{source.title} (Copy)",
@@ -619,7 +682,7 @@ def quiz_clone(request, quiz_id):
 def quiz_delete(request, quiz_id):
     quiz = get_object_or_404(Quiz, pk=quiz_id)
 
-    if request.user != quiz.creator and not is_hod_or_admin(request.user):
+    if not _can_manage_quiz(request.user, quiz):
         messages.error(request, 'You do not have permission to delete this quiz.')
         return redirect('exams:quiz_detail', quiz_id=quiz.id)
 

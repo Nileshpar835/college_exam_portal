@@ -12,6 +12,7 @@ urlpatterns = [
     path('<int:quiz_id>/toggle-publish/', views.quiz_toggle_publish, name='quiz_toggle_publish'),
     path('<int:quiz_id>/clone/', views.quiz_clone, name='quiz_clone'),
     path('<int:quiz_id>/attempt/', views.quiz_attempt, name='quiz_attempt'),
+    path('<int:quiz_id>/violation/', views.record_tab_violation, name='record_violation'),
     path('result/<int:result_id>/', views.quiz_result, name='quiz_result'),
     path('results/', views.result_list, name='results'),
     path('results/export/', views.export_results_csv, name='export_results'),

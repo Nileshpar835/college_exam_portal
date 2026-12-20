@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
+from materials.forms import MaterialForm
 from materials.models import News, StudyMaterial
 from users.models import Department
 
@@ -57,3 +59,17 @@ class MaterialsAndNewsTests(TestCase):
         self.client.force_login(self.student)
         self.assertContains(self.client.get(reverse('materials:material_list')), 'Unit 1 Notes')
         self.assertContains(self.client.get(reverse('materials:news_list')), 'Mid-Term Schedule')
+
+    def test_fake_pdf_magic_bytes_rejected(self):
+        fake_pdf = SimpleUploadedFile('evil.pdf', b'<script>alert(1)</script>', content_type='application/pdf')
+        form = MaterialForm(
+            data={
+                'title': 'Bad Upload',
+                'material_type': 'pdf',
+                'subject': 'Security',
+                'description': 'Spoofed file',
+            },
+            files={'file': fake_pdf},
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn('file', form.errors)

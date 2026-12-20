@@ -30,11 +30,14 @@ from .forms import (
 )
 from .models import AuditLog, CustomUser, Department
 from .utils import (
+    can_manage_user,
     clear_login_throttle,
     is_hod_or_admin,
     is_login_throttled,
+    is_signup_throttled,
     log_audit,
     record_failed_login,
+    record_signup,
 )
 
 logger = logging.getLogger(__name__)
@@ -132,10 +135,15 @@ def _resolve_or_create_department(dept_ref, dept_text):
 
 
 def register(request):
-    """Public student self-registration (strictly scoped to STUDENT role)."""
+    """Public student self-registration (strictly scoped to STUDENT role and rate-limited)."""
     if request.method == 'POST':
+        if is_signup_throttled(request):
+            messages.error(request, 'Too many registration attempts. Please try again later.')
+            return render(request, 'users/register.html', {'form': StudentRegistrationForm(request.POST)})
+
         form = StudentRegistrationForm(request.POST)
         if form.is_valid():
+            record_signup(request)
             user = form.save(commit=False)
             user.role = 'STUDENT'
             user.is_active = True
@@ -236,8 +244,9 @@ def login_view(request):
     return render(request, 'users/login.html')
 
 
+@require_POST
 def logout_view(request):
-    """Logout user and redirect to login page."""
+    """Logout user via POST only to prevent CSRF forced-logout."""
     logout(request)
     return redirect('users:login')
 
@@ -415,8 +424,8 @@ def edit_user(request, user_id):
 
     user_to_edit = get_object_or_404(CustomUser, id=user_id)
 
-    if user_to_edit.role == 'HOD' and not request.user.is_superuser:
-        messages.error(request, 'Only a Super Admin can edit HOD accounts.')
+    if not can_manage_user(request.user, user_to_edit):
+        messages.error(request, 'You do not have permission to edit this user.')
         return redirect('users:user_list')
 
     if request.method == 'POST':
@@ -466,7 +475,7 @@ def delete_user(request, user_id):
 
     user_to_delete = get_object_or_404(CustomUser, id=user_id)
 
-    if (user_to_delete.role == 'HOD' and not request.user.is_superuser) or user_to_delete == request.user:
+    if not can_manage_user(request.user, user_to_delete):
         messages.error(request, 'Cannot delete this account.')
         return redirect('users:user_list')
 
@@ -498,7 +507,7 @@ def toggle_user_status(request, user_id):
 
     user_to_toggle = get_object_or_404(CustomUser, id=user_id)
 
-    if (user_to_toggle.role == 'HOD' and not request.user.is_superuser) or user_to_toggle == request.user:
+    if not can_manage_user(request.user, user_to_toggle):
         messages.error(request, 'Cannot modify this account status.')
         return redirect('users:user_list')
 
@@ -527,7 +536,14 @@ def user_list(request):
 
     qs = CustomUser.objects.select_related('department_ref').order_by('role', 'username')
     if not request.user.is_superuser:
-        qs = qs.exclude(role='HOD')
+        qs = qs.exclude(role='HOD').exclude(is_superuser=True)
+        if request.user.department_ref_id:
+            qs = qs.filter(
+                Q(department_ref=request.user.department_ref)
+                | Q(department__iexact=request.user.department_ref.name)
+            )
+        elif request.user.department:
+            qs = qs.filter(department__iexact=request.user.department)
 
     query = (request.GET.get('q') or '').strip()
     role_filter = (request.GET.get('role') or '').strip().upper()
@@ -646,7 +662,16 @@ def audit_log_list(request):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
 
-    logs = AuditLog.objects.select_related('actor')
+    logs = AuditLog.objects.select_related('actor', 'actor__department_ref')
+    if not request.user.is_superuser:
+        if request.user.department_ref_id:
+            logs = logs.filter(
+                Q(actor__department_ref=request.user.department_ref) | Q(actor=request.user)
+            )
+        elif request.user.department:
+            logs = logs.filter(
+                Q(actor__department__iexact=request.user.department) | Q(actor=request.user)
+            )
     action_filter = (request.GET.get('action') or '').strip()
     query = (request.GET.get('q') or '').strip()
     if action_filter:

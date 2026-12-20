@@ -231,10 +231,31 @@ function updateTimer() {
 }
 
 // ========== TAB SWITCH DETECTION ==========
+function recordViolationOnServer() {
+    const csrfInput = document.querySelector('#quizForm input[name="csrfmiddlewaretoken"]');
+    const csrfToken = csrfInput ? csrfInput.value : '';
+    return fetch("{% url 'exams:record_violation' quiz.id %}", {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json',
+        },
+        keepalive: true,
+        body: '{}',
+    }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
+}
+
 function handleVisibilityChange() {
     if (isSubmitted) return;
     if (document.hidden) {
         tabSwitchCount++;
+        recordViolationOnServer().then((data) => {
+            if (data && data.auto_submit && !isSubmitted) {
+                isSubmitted = true;
+                clearInterval(timer);
+                submitQuiz('tab_switch_violation');
+            }
+        });
         if (tabSwitchCount < maxTabSwitches && !hasWarningBeenShown) {
             hasWarningBeenShown = true;
             setTimeout(() => { warningModal.show(); }, 100);

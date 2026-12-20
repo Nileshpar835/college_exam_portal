@@ -145,3 +145,49 @@ class ExamWorkflowTests(TestCase):
         attempt.refresh_from_db()
         self.assertEqual(result.submission_reason, 'time_up')
         self.assertEqual(attempt.status, 'timed_out')
+
+    def test_server_tab_violation_cannot_be_lowered_by_client_post(self):
+        quiz = Quiz.objects.create(
+            title='Proctored Quiz',
+            description='Strict proctoring',
+            course=self.course,
+            duration=20,
+            creator=self.faculty,
+            passing_score=50,
+            is_published=True,
+            max_tab_switches=2,
+        )
+        q = Question.objects.create(
+            quiz=quiz,
+            text='1+1?',
+            option_1='1',
+            option_2='2',
+            option_3='3',
+            option_4='4',
+            correct_answer=2,
+            marks=1,
+        )
+        self.client.force_login(self.student)
+        self.client.get(reverse('exams:quiz_attempt', args=[quiz.id]))
+
+        v1 = self.client.post(reverse('exams:record_violation', args=[quiz.id]))
+        self.assertEqual(v1.status_code, 200)
+        self.assertFalse(v1.json()['auto_submit'])
+
+        v2 = self.client.post(reverse('exams:record_violation', args=[quiz.id]))
+        self.assertEqual(v2.status_code, 200)
+        self.assertTrue(v2.json()['auto_submit'])
+
+        # Even if attacker sends tab_switches: 0 in POST, server enforces violation
+        self.client.post(
+            reverse('exams:quiz_attempt', args=[quiz.id]),
+            {
+                f'q{q.id}': '2',
+                'submission_reason': 'manual',
+                'security_data': '{"tab_switches": 0}',
+            },
+        )
+        result = Result.objects.get(user=self.student, quiz=quiz)
+        attempt = QuizAttempt.objects.get(user=self.student, quiz=quiz)
+        self.assertEqual(attempt.tab_switch_count, 2)
+        self.assertEqual(result.submission_reason, 'tab_switch_violation')

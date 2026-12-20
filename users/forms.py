@@ -1,5 +1,10 @@
+import hmac
+
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
+from PIL import Image, UnidentifiedImageError
+
 from .models import CustomUser, Department
 
 
@@ -44,6 +49,12 @@ class StudentRegistrationForm(UserCreationForm):
         max_value=12,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '1–8'}),
     )
+    access_code = forms.CharField(
+        max_length=64,
+        required=False,
+        label='Registration Access Code',
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Department join code (if required)'}),
+    )
 
     class Meta(UserCreationForm.Meta):
         model = CustomUser
@@ -67,6 +78,19 @@ class StudentRegistrationForm(UserCreationForm):
         super().__init__(*args, **kwargs)
         self.fields['password1'].widget.attrs.update({'class': 'form-control'})
         self.fields['password2'].widget.attrs.update({'class': 'form-control'})
+        if not getattr(settings, 'REGISTRATION_ACCESS_CODE', ''):
+            self.fields.pop('access_code', None)
+
+    def clean_email(self):
+        email = (self.cleaned_data.get('email') or '').strip().lower()
+        allowed_domains = getattr(settings, 'ALLOWED_STUDENT_EMAIL_DOMAINS', [])
+        if allowed_domains and '@' in email:
+            domain = email.split('@', 1)[1]
+            if domain not in allowed_domains:
+                raise forms.ValidationError(
+                    f"Registration requires an institutional email ({', '.join(allowed_domains)})."
+                )
+        return email
 
     def clean_enrollment_number(self):
         value = (self.cleaned_data.get('enrollment_number') or '').strip()
@@ -78,6 +102,11 @@ class StudentRegistrationForm(UserCreationForm):
 
     def clean(self):
         cleaned = super().clean()
+        required_code = getattr(settings, 'REGISTRATION_ACCESS_CODE', '')
+        if required_code:
+            entered = (cleaned.get('access_code') or '').strip()
+            if not hmac.compare_digest(entered, required_code):
+                self.add_error('access_code', 'Invalid registration access code.')
         dept_ref = cleaned.get('department_ref')
         dept_text = (cleaned.get('department') or '').strip()
         if not dept_ref and not dept_text:
@@ -220,6 +249,24 @@ class UserProfileForm(forms.ModelForm):
             'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Tell us about yourself...'}),
             'profile_picture': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
+
+    def clean_profile_picture(self):
+        picture = self.cleaned_data.get('profile_picture')
+        if not picture or not hasattr(picture, 'read'):
+            return picture
+        if picture.size and picture.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('Profile picture must be 2 MB or smaller.')
+        try:
+            picture.seek(0)
+            img = Image.open(picture)
+            fmt = (img.format or '').upper()
+            img.verify()
+            picture.seek(0)
+        except (UnidentifiedImageError, Exception):
+            raise forms.ValidationError('Please upload a valid image file (JPEG, PNG, or WEBP).')
+        if fmt not in ('JPEG', 'JPG', 'PNG', 'WEBP'):
+            raise forms.ValidationError('Only JPEG, PNG, and WEBP images are allowed.')
+        return picture
 
 
 class CustomPasswordChangeForm(PasswordChangeForm):

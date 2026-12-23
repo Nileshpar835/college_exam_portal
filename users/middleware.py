@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.contrib import messages
@@ -43,3 +44,31 @@ class AccessDeniedMiddleware:
             return redirect('users:access_denied')
         
         return None
+
+
+class ForcePasswordChangeMiddleware:
+    """Force users whose password was reset by an HOD to set a new password once."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, 'user', None)
+        if user is not None and user.is_authenticated and getattr(user, 'must_change_password', False):
+            force_url = reverse('users:force_password_update')
+            exempt_urls = {
+                force_url,
+                reverse('users:logout'),
+                reverse('users:ping'),
+            }
+            static_prefix = '/' + settings.STATIC_URL.lstrip('/')
+            media_prefix = '/' + settings.MEDIA_URL.lstrip('/')
+            path = request.path_info
+            if (
+                path not in exempt_urls
+                and not path.startswith(static_prefix)
+                and not path.startswith(media_prefix)
+            ):
+                return redirect(force_url)
+
+        return self.get_response(request)

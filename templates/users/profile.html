@@ -21,9 +21,13 @@
                         <a href="{% url 'users:edit_profile' %}" class="btn btn-primary">
                             <i class="fas fa-edit"></i> Edit Profile
                         </a>
+                        {% if user.is_superuser or user.role == 'HOD' or user.must_change_password %}
                         <a href="{% url 'users:change_password' %}" class="btn btn-outline-secondary">
                             <i class="fas fa-lock"></i> Change Password
                         </a>
+                        {% else %}
+                        <p class="small text-muted mb-0 mt-1">Password resets are managed by your HOD.</p>
+                        {% endif %}
                     </div>
                 </div>
             </div>

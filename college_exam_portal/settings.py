@@ -65,6 +65,7 @@ ALLOWED_STUDENT_EMAIL_DOMAINS = [
 ]
 REGISTRATION_ACCESS_CODE = os.environ.get('REGISTRATION_ACCESS_CODE', '').strip()
 
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_AGE = int(os.environ.get('SESSION_COOKIE_AGE', '14400'))
@@ -109,6 +110,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'users.middleware.AccessDeniedMiddleware',  # Add this line
+    'users.middleware.ForcePasswordChangeMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'college_exam_portal.middleware.SecurityHeadersMiddleware',
 ]

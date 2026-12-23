@@ -25,6 +25,7 @@ from .forms import (
     CustomPasswordChangeForm,
     DepartmentForm,
     FacultyCreationForm,
+    ForcedPasswordSetForm,
     StudentRegistrationForm,
     UserProfileForm,
 )
@@ -230,6 +231,13 @@ def login_view(request):
         if user is not None:
             clear_login_throttle(request, username)
             login(request, user)
+            if getattr(user, 'must_change_password', False):
+                messages.warning(
+                    request,
+                    'Your password was reset by an HOD. Set a new password before continuing.',
+                )
+                return redirect('users:force_password_update')
+
             messages.success(request, f'Welcome back, {user.username}!')
 
             redirect_to = request.POST.get('next') or request.GET.get('next')
@@ -304,9 +312,13 @@ def dashboard(request):
             'quiz_count': Quiz.objects.count(),
             'course_count': Course.objects.filter(is_active=True).count(),
             'department_count': Department.objects.filter(is_active=True).count(),
-            'recent_results': Result.objects.select_related('user', 'quiz').order_by('-completed_at')[:10],
-            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
-            'recent_logs': AuditLog.objects.select_related('actor')[:6],
+            'recent_results': (
+                Result.objects.select_related('user', 'quiz')
+                .only('id', 'score', 'passed', 'completed_at', 'user__username', 'quiz__title')
+                .order_by('-completed_at')[:10]
+            ),
+            'announcements': News.objects.only('id', 'title', 'content', 'created_at', 'is_pinned').order_by('-is_pinned', '-created_at')[:10],
+            'recent_logs': AuditLog.objects.select_related('actor').only('id', 'action', 'summary', 'created_at', 'actor__username')[:6],
         })
     elif role == 'FACULTY':
         context.update({
@@ -323,7 +335,7 @@ def dashboard(request):
                 .order_by('-completed_at')[:20]
             ),
             'materials': StudyMaterial.objects.filter(uploaded_by=request.user).select_related('course').order_by('-created_at')[:10],
-            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
+            'announcements': News.objects.only('id', 'title', 'content', 'created_at', 'is_pinned').order_by('-is_pinned', '-created_at')[:10],
         })
     else:
         enrolled_course_ids = list(
@@ -341,20 +353,25 @@ def dashboard(request):
         upcoming_quizzes = list(quiz_qs[:10])
         results_by_quiz = {
             r.quiz_id: r
-            for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes)
+            for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes).only('id', 'quiz_id', 'score', 'passed')
         }
         for quiz in upcoming_quizzes:
             quiz.user_results = results_by_quiz.get(quiz.id)
 
         context.update({
             'upcoming_quizzes': upcoming_quizzes,
-            'enrolled_courses': (
-                Enrollment.objects.filter(student=request.user, is_active=True)
-                .select_related('course', 'course__department')[:6]
+            'enrolled_courses': enrolled_course_ids,
+            'materials': (
+                StudyMaterial.objects.only('id', 'title', 'subject', 'created_at', 'file_url', 'external_link')
+                .order_by('-created_at')[:10]
             ),
-            'materials': StudyMaterial.objects.select_related('course').order_by('-created_at')[:10],
-            'user_results': Result.objects.filter(user=request.user).select_related('quiz').order_by('-completed_at')[:10],
-            'announcements': News.objects.order_by('-is_pinned', '-created_at')[:10],
+            'user_results': (
+                Result.objects.filter(user=request.user)
+                .select_related('quiz')
+                .only('id', 'score', 'passed', 'completed_at', 'quiz__id', 'quiz__title')
+                .order_by('-completed_at')[:10]
+            ),
+            'announcements': News.objects.only('id', 'title', 'content', 'created_at', 'is_pinned').order_by('-is_pinned', '-created_at')[:10],
         })
 
     return render(request, template_name, context)
@@ -528,23 +545,59 @@ def toggle_user_status(request, user_id):
 
 
 @login_required
+@require_POST
+def reset_user_password(request, user_id):
+    """Allow HOD or Super Admin to reset a user's password to the temporary default."""
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Unauthorized access.')
+        return redirect('users:access_denied')
+
+    target_user = get_object_or_404(CustomUser, id=user_id)
+    if target_user.id == request.user.id or not can_manage_user(request.user, target_user):
+        messages.error(request, 'Cannot reset password for this account.')
+        return redirect('users:user_list')
+
+    target_user.set_password(ForcedPasswordSetForm.TEMP_RESET_PASSWORD)
+    target_user.must_change_password = True
+    target_user.save(update_fields=['password', 'must_change_password'])
+
+    log_audit(
+        request,
+        action='user.password_reset_by_hod',
+        target_type='CustomUser',
+        target_id=target_user.id,
+        summary=f"Reset password for '{target_user.username}' to temporary default and required update on next login.",
+    )
+    messages.success(
+        request,
+        f'Password for "{target_user.username}" was reset to {ForcedPasswordSetForm.TEMP_RESET_PASSWORD}. They will be required to update it on their next login.',
+    )
+
+    next_url = request.POST.get('next')
+    if next_url and next_url.startswith('/') and not next_url.startswith('//'):
+        return HttpResponseRedirect(next_url)
+    return redirect('users:user_list')
+
+
+@login_required
 def user_list(request):
     """Paginated, filterable directory of campus users for HOD and Super Admin."""
     if not is_hod_or_admin(request.user):
         messages.error(request, 'Unauthorized access.')
         return redirect('users:access_denied')
 
-    qs = CustomUser.objects.select_related('department_ref').order_by('role', 'username')
+    scope_qs = CustomUser.objects.select_related('department_ref').order_by('role', 'username')
     if not request.user.is_superuser:
-        qs = qs.exclude(role='HOD').exclude(is_superuser=True)
+        scope_qs = scope_qs.exclude(role='HOD').exclude(is_superuser=True)
         if request.user.department_ref_id:
-            qs = qs.filter(
+            scope_qs = scope_qs.filter(
                 Q(department_ref=request.user.department_ref)
                 | Q(department__iexact=request.user.department_ref.name)
             )
         elif request.user.department:
-            qs = qs.filter(department__iexact=request.user.department)
+            scope_qs = scope_qs.filter(department__iexact=request.user.department)
 
+    qs = scope_qs
     query = (request.GET.get('q') or '').strip()
     role_filter = (request.GET.get('role') or '').strip().upper()
     dept_filter = (request.GET.get('dept') or '').strip()
@@ -571,7 +624,7 @@ def user_list(request):
     page_obj = paginator.get_page(request.GET.get('page'))
 
     role_counts = dict(
-        CustomUser.objects.exclude(role='HOD')
+        scope_qs.exclude(role='HOD')
         .values_list('role')
         .annotate(total=Count('id'))
     )
@@ -579,7 +632,7 @@ def user_list(request):
     context = {
         'page_obj': page_obj,
         'users_list': page_obj.object_list,
-        'departments': Department.objects.filter(is_active=True),
+        'departments': Department.objects.filter(is_active=True).only('id', 'code', 'name'),
         'faculty_count': role_counts.get('FACULTY', 0),
         'student_count': role_counts.get('STUDENT', 0),
         'q': query,
@@ -722,8 +775,44 @@ def edit_profile(request):
 
 
 @login_required
+@never_cache
+def force_password_update(request):
+    """One-time password update required right after an HOD password reset."""
+    if not getattr(request.user, 'must_change_password', False):
+        messages.error(request, 'Password update is only allowed after an HOD resets your password.')
+        return redirect('users:dashboard')
+
+    if request.method == 'POST':
+        form = ForcedPasswordSetForm(user=request.user, data=request.POST)
+        if form.is_valid():
+            user = form.save(commit=False)
+            user.must_change_password = False
+            user.save(update_fields=['password', 'must_change_password'])
+            update_session_auth_hash(request, user)
+            log_audit(
+                request,
+                action='user.forced_password_updated',
+                target_type='CustomUser',
+                target_id=user.id,
+                summary=f"User '{user.username}' completed forced password update after HOD reset.",
+            )
+            messages.success(request, 'Your password has been updated. Self-service password resets remain locked until an HOD resets it again.')
+            return redirect('users:dashboard')
+    else:
+        form = ForcedPasswordSetForm(user=request.user)
+
+    return render(request, 'users/force_password_update.html', {'form': form})
+
+
+@login_required
 def change_password(request):
-    """Allow users to change their password."""
+    """Allow HOD/Super Admin to update password; lock other users unless HOD reset was issued."""
+    if getattr(request.user, 'must_change_password', False):
+        return redirect('users:force_password_update')
+    if not is_hod_or_admin(request.user):
+        messages.error(request, 'Password changes are restricted. Ask your HOD to reset your password if needed.')
+        return redirect('users:profile')
+
     if request.method == 'POST':
         form = CustomPasswordChangeForm(user=request.user, data=request.POST)
         if form.is_valid():

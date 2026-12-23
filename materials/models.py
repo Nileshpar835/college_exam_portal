@@ -26,6 +26,11 @@ class StudyMaterial(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     subject = models.CharField(max_length=100)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['-created_at'], name='mat_created_idx'),
+        ]
+
     def __str__(self):
         return f"{self.title} ({self.subject})"
 
@@ -47,6 +52,9 @@ class News(models.Model):
 
     class Meta:
         ordering = ['-is_pinned', '-created_at']
+        indexes = [
+            models.Index(fields=['-is_pinned', '-created_at'], name='news_pin_created_idx'),
+        ]
 
     def __str__(self):
         return self.title

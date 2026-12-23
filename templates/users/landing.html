@@ -1361,7 +1361,9 @@
             {% if user.is_authenticated %}
               <li><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
               <li><a href="{% url 'users:profile' %}">Profile</a></li>
+              {% if user.is_superuser or user.role == 'HOD' or user.must_change_password %}
               <li><a href="{% url 'users:change_password' %}">Change password</a></li>
+              {% endif %}
               <li>
                 <form method="post" action="{% url 'users:logout' %}" style="display:inline;">
                   {% csrf_token %}

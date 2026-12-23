@@ -2,7 +2,7 @@ import hmac
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm, UserCreationForm
 from PIL import Image, UnidentifiedImageError
 
 from .models import CustomUser, Department
@@ -280,3 +280,22 @@ class CustomPasswordChangeForm(PasswordChangeForm):
         self.fields['old_password'].widget.attrs.update({'placeholder': 'Enter current password'})
         self.fields['new_password1'].widget.attrs.update({'placeholder': 'Enter new password'})
         self.fields['new_password2'].widget.attrs.update({'placeholder': 'Confirm new password'})
+
+
+class ForcedPasswordSetForm(SetPasswordForm):
+    """One-time password update form shown right after an HOD resets a user's password."""
+
+    TEMP_RESET_PASSWORD = 'Reset@123'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.update({'class': 'form-control'})
+        self.fields['new_password1'].widget.attrs.update({'placeholder': 'Choose a new password'})
+        self.fields['new_password2'].widget.attrs.update({'placeholder': 'Confirm your new password'})
+
+    def clean_new_password2(self):
+        password2 = super().clean_new_password2()
+        if password2 == self.TEMP_RESET_PASSWORD:
+            raise forms.ValidationError('Please choose a new password instead of the temporary Reset@123 password.')
+        return password2

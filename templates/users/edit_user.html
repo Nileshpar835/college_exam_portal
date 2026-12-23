@@ -93,11 +93,20 @@
 
                     <div class="d-flex flex-wrap gap-2 pt-2">
                         <button type="submit" class="btn btn-primary">Update User</button>
+                        <button type="submit" form="reset-password-form" class="btn btn-outline-secondary"
+                                onclick="return confirm('Reset password for {{ user_to_edit.username }} to Reset@123?');">
+                            Reset Password to Reset@123
+                        </button>
                         <button type="submit" form="toggle-status-form" class="btn btn-secondary">
                             {% if user_to_edit.is_active %}Deactivate{% else %}Activate{% endif %} Account
                         </button>
                         <a href="{% url 'users:user_list' %}" class="btn btn-secondary">Cancel</a>
                     </div>
+                </form>
+
+                <form id="reset-password-form" method="post" action="{% url 'users:reset_user_password' user_to_edit.id %}" class="d-none">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'users:edit_user' user_to_edit.id %}">
                 </form>
 
                 <form id="toggle-status-form" method="post" action="{% url 'users:toggle_user_status' user_to_edit.id %}" class="d-none">

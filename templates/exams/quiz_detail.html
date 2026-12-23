@@ -18,7 +18,7 @@
     <div class="cep-split-layout">
         <div class="cep-card-flush">
             <div class="cep-card-head">
-                <h3>Overview &amp; Questions ({{ quiz.question_set.count }})</h3>
+                <h3>Overview &amp; Questions ({{ questions|length }})</h3>
                 {% if quiz.availability_status == 'active' %}
                     <span class="cep-pill cep-pill-success">Active</span>
                 {% elif quiz.availability_status == 'scheduled' %}
@@ -41,7 +41,7 @@
 
                 {% if user.role != 'STUDENT' or user.is_superuser %}
                     <h4 class="h6 fw-semibold mb-3">Question Bank Preview</h4>
-                    {% for question in quiz.question_set.all %}
+                    {% for question in questions %}
                     <div class="cep-question-card">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <h5 class="h6 mb-0 fw-semibold">{{ forloop.counter }}. {{ question.text }}</h5>

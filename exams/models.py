@@ -49,6 +49,9 @@ class Enrollment(models.Model):
     class Meta:
         unique_together = ('student', 'course')
         ordering = ['-enrolled_at']
+        indexes = [
+            models.Index(fields=['student', 'is_active'], name='enr_student_active_idx'),
+        ]
 
     def __str__(self):
         return f"{self.student.username} -> {self.course.code}"
@@ -83,6 +86,11 @@ class Quiz(models.Model):
     shuffle_questions = models.BooleanField(default=False)
     show_answers_after_submit = models.BooleanField(default=False)
     max_tab_switches = models.PositiveSmallIntegerField(default=2)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['is_published', '-created_at'], name='quiz_pub_created_idx'),
+        ]
 
     @property
     def availability_status(self):
@@ -220,6 +228,11 @@ class Result(models.Model):
 
     class Meta:
         unique_together = ['user', 'quiz']  # Prevent multiple attempts
+        indexes = [
+            models.Index(fields=['quiz', '-completed_at'], name='res_quiz_comp_idx'),
+            models.Index(fields=['user', '-completed_at'], name='res_user_comp_idx'),
+            models.Index(fields=['passed'], name='res_passed_idx'),
+        ]
 
     def __str__(self):
         return f"{self.user.username} - {self.quiz.title} ({self.score}%)"

@@ -207,7 +207,8 @@ def quiz_detail(request, quiz_id):
     else:
         quiz.attempt_count = Result.objects.filter(quiz=quiz).count()
 
-    return render(request, 'exams/quiz_detail.html', {'quiz': quiz})
+    questions = list(quiz.question_set.order_by('id'))
+    return render(request, 'exams/quiz_detail.html', {'quiz': quiz, 'questions': questions})
 
 
 @login_required
@@ -448,9 +449,14 @@ def result_list(request):
             | Q(quiz__title__icontains=query)
         )
 
-    total_count = qs.count()
-    passed_count = qs.filter(passed=True).count()
-    avg_score = round(qs.aggregate(avg=Avg('score'))['avg'] or 0, 1)
+    stats = qs.aggregate(
+        total_count=Count('id'),
+        passed_count=Count('id', filter=Q(passed=True)),
+        avg_score=Avg('score'),
+    )
+    total_count = stats['total_count'] or 0
+    passed_count = stats['passed_count'] or 0
+    avg_score = round(stats['avg_score'] or 0, 1)
     pass_rate = round((passed_count / total_count) * 100, 1) if total_count else 0
 
     paginator = Paginator(qs, 25)
@@ -790,16 +796,19 @@ def course_edit(request, course_id):
 @login_required
 def course_detail(request, course_id):
     course = get_object_or_404(Course.objects.select_related('department').prefetch_related('faculty'), pk=course_id)
-    enrollments = course.enrollments.filter(is_active=True).select_related('student', 'student__department_ref')
-    quizzes = course.quizzes.annotate(question_count=Count('question')).order_by('-created_at')
-    is_enrolled = Enrollment.objects.filter(course=course, student=request.user, is_active=True).exists()
+    enrollments = list(
+        course.enrollments.filter(is_active=True).select_related('student', 'student__department_ref')
+    )
+    quizzes = list(course.quizzes.annotate(question_count=Count('question')).order_by('-created_at'))
+    is_enrolled = any(e.student_id == request.user.id for e in enrollments)
 
     available_students = CustomUser.objects.none()
     if is_faculty_or_above(request.user):
-        enrolled_student_ids = enrollments.values_list('student_id', flat=True)
+        enrolled_student_ids = [e.student_id for e in enrollments]
         available_students = (
             CustomUser.objects.filter(role='STUDENT', is_active=True)
             .exclude(id__in=enrolled_student_ids)
+            .only('id', 'username', 'first_name', 'last_name')
             .order_by('username')
         )
 

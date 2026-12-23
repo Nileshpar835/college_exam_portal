@@ -110,11 +110,19 @@
                             {% else %}
                                 <span class="cep-pill cep-pill-danger">Inactive</span>
                             {% endif %}
+                            {% if u.must_change_password %}
+                                <span class="cep-pill cep-pill-neutral ms-1">Reset Pending</span>
+                            {% endif %}
                         </td>
                         <td class="text-muted">{{ u.date_joined|date:"M d, Y" }}</td>
                         <td class="text-end">
                             <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
                                 <a href="{% url 'users:edit_user' u.id %}" class="btn btn-outline-primary btn-sm">Edit</a>
+                                <form method="post" action="{% url 'users:reset_user_password' u.id %}" class="d-inline"
+                                      onsubmit="return confirm('Reset password for {{ u.username }} to Reset@123? They will be forced to set a new password on next login.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Reset Password</button>
+                                </form>
                                 <form method="post" action="{% url 'users:toggle_user_status' u.id %}" class="d-inline">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-secondary btn-sm">

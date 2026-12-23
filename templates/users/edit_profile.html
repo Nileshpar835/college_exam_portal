@@ -134,8 +134,12 @@
             </div>
             <div class="cep-aside-card">
                 <h3>Security</h3>
-                <p>Update your account password anytime.</p>
-                <a href="{% url 'users:change_password' %}" class="btn btn-outline-primary btn-sm">Change Password</a>
+                {% if user.is_superuser or user.role == 'HOD' or user.must_change_password %}
+                    <p>Update your account password anytime.</p>
+                    <a href="{% url 'users:change_password' %}" class="btn btn-outline-primary btn-sm">Change Password</a>
+                {% else %}
+                    <p class="mb-0 text-muted">Self-service password changes are disabled. Ask your HOD to reset your password if needed.</p>
+                {% endif %}
             </div>
         </aside>
     </div>

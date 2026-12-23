@@ -45,6 +45,12 @@ class CustomUser(AbstractUser):
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     bio = models.TextField(blank=True, null=True, max_length=500)
+    must_change_password = models.BooleanField(default=False, db_index=True)
+
+    class Meta(AbstractUser.Meta):
+        indexes = [
+            models.Index(fields=['role', 'is_active'], name='usr_role_active_idx'),
+        ]
 
     # Add related_name to avoid clashes
     groups = models.ManyToManyField(

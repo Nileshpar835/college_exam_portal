@@ -808,7 +808,7 @@ def course_detail(request, course_id):
         available_students = (
             CustomUser.objects.filter(role='STUDENT', is_active=True)
             .exclude(id__in=enrolled_student_ids)
-            .only('id', 'username', 'first_name', 'last_name')
+            .only('id', 'username', 'first_name', 'last_name', 'enrollment_number')
             .order_by('username')
         )
 

@@ -314,11 +314,11 @@ def dashboard(request):
             'department_count': Department.objects.filter(is_active=True).count(),
             'recent_results': (
                 Result.objects.select_related('user', 'quiz')
-                .only('id', 'score', 'passed', 'completed_at', 'user__username', 'quiz__title')
+                .defer('security_violations')
                 .order_by('-completed_at')[:10]
             ),
             'announcements': News.objects.only('id', 'title', 'content', 'created_at', 'is_pinned').order_by('-is_pinned', '-created_at')[:10],
-            'recent_logs': AuditLog.objects.select_related('actor').only('id', 'action', 'summary', 'created_at', 'actor__username')[:6],
+            'recent_logs': AuditLog.objects.select_related('actor').defer('metadata')[:6],
         })
     elif role == 'FACULTY':
         context.update({
@@ -353,7 +353,7 @@ def dashboard(request):
         upcoming_quizzes = list(quiz_qs[:10])
         results_by_quiz = {
             r.quiz_id: r
-            for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes).only('id', 'quiz_id', 'score', 'passed')
+            for r in Result.objects.filter(user=request.user, quiz__in=upcoming_quizzes).only('id', 'quiz', 'score', 'passed')
         }
         for quiz in upcoming_quizzes:
             quiz.user_results = results_by_quiz.get(quiz.id)
@@ -368,7 +368,7 @@ def dashboard(request):
             'user_results': (
                 Result.objects.filter(user=request.user)
                 .select_related('quiz')
-                .only('id', 'score', 'passed', 'completed_at', 'quiz__id', 'quiz__title')
+                .defer('security_violations')
                 .order_by('-completed_at')[:10]
             ),
             'announcements': News.objects.only('id', 'title', 'content', 'created_at', 'is_pinned').order_by('-is_pinned', '-created_at')[:10],

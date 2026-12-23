@@ -294,8 +294,12 @@ class ForcedPasswordSetForm(SetPasswordForm):
         self.fields['new_password1'].widget.attrs.update({'placeholder': 'Choose a new password'})
         self.fields['new_password2'].widget.attrs.update({'placeholder': 'Confirm your new password'})
 
-    def clean_new_password2(self):
-        password2 = super().clean_new_password2()
+    def clean(self):
+        cleaned_data = super().clean()
+        password2 = cleaned_data.get('new_password2')
         if password2 == self.TEMP_RESET_PASSWORD:
-            raise forms.ValidationError('Please choose a new password instead of the temporary Reset@123 password.')
-        return password2
+            self.add_error(
+                'new_password2',
+                'Please choose a new password instead of the temporary Reset@123 password.',
+            )
+        return cleaned_data
